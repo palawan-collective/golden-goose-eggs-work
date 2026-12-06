@@ -61,12 +61,32 @@
     });
   }
 
+  /**
+   * The live Leaflet map. `map` in app-map-explore-today.js is a top-level
+   * `let`, which is NOT a property of `window` — so `window.map` is undefined
+   * and starting there meant every button drew nothing. Ask the accessor the
+   * map module publishes, then the global binding, then window.
+   */
+  function getMap() {
+    if (typeof window.sanvicMap === "function") {
+      try {
+        var early = window.sanvicMap();
+        if (early) return early;
+      } catch (_) {}
+    }
+    if (window.map) return window.map;
+    try {
+      if (typeof map !== "undefined" && map) return map;
+    } catch (_) {}
+    return null;
+  }
+
   function visible() {
     return !!layer;
   }
 
   function clear() {
-    var map = window.map;
+    var map = getMap();
     if (layer && map && typeof map.removeLayer === "function") {
       try {
         map.removeLayer(layer);
@@ -98,7 +118,7 @@
   }
 
   function paint(routes) {
-    var map = window.map;
+    var map = getMap();
     var M = model();
     if (!map || !M || typeof window.L === "undefined" || !routes.length) return 0;
     clear();
@@ -152,7 +172,13 @@
     if (window.sanvicGettingAround && typeof window.sanvicGettingAround.close === "function") {
       window.sanvicGettingAround.close();
     }
-    if (typeof window.dockNav === "function") window.dockNav("discover");
+    // Explore and Today are sheets lying over the map, so dockNav("discover")
+    // hid the very line about to be drawn. Clear the panels and stand on the
+    // map itself instead.
+    try {
+      if (typeof window.closeAllPanels === "function") window.closeAllPanels();
+      if (typeof window.setActiveDock === "function") window.setActiveDock("map");
+    } catch (_) {}
   }
 
   /**
@@ -163,12 +189,21 @@
   function show(ids) {
     var routes = plan(ids);
     if (!routes.length) return 0;
+    if (!getMap()) return -1;
     leaveSheet();
     // The sheet is still sliding away; drawing first would size to the wrong
     // viewport, so wait for the transition the sheet runs.
+    // Panels finish sliding before the map is measured, or fitBounds lands on
+    // a viewport that no longer exists.
     window.setTimeout(function () {
+      var map = getMap();
+      if (map && typeof map.invalidateSize === "function") {
+        try {
+          map.invalidateSize();
+        } catch (_) {}
+      }
       paint(plan(ids));
-    }, 320);
+    }, 420);
     return routes.length;
   }
 
@@ -194,5 +229,6 @@
     clear: clear,
     // For tests and for the sheet: which lines could be drawn, without a map.
     plan: plan,
+    map: getMap,
   };
 })();

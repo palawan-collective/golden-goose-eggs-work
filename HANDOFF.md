@@ -17,7 +17,7 @@ data"):
 | `npm ci`              | 348 packages                                                  |
 | `npm run lint`        | ✗ 6,929 Prettier errors (CRLF in two app scripts + one test), 2 `react-refresh` warnings |
 | `npx tsc --noEmit`    | clean                                                         |
-| `npm test`            | 115 assertions: 111 pass, 4 skipped (no DOMParser), 0 fail    |
+| `npm test`            | 116 assertions: 112 pass, 4 skipped (no DOMParser), 0 fail    |
 | `npm run build`       | succeeds (Nitro → `.output/`)                                 |
 | `npx prettier --check .` | ✗ 13 files (same line-ending drift)                        |
 
@@ -33,7 +33,7 @@ with the publishable key, and the Backoffice works without a login.
 
 | | Surface | Status | What it is |
 |---|---|---|---|
-| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 29,276 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
+| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 29,364 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
 | **`src/`** | React 19 + TanStack Start shell. | **Development only** under the current `vercel.json`. | `/` redirect into the static client, the shadcn scaffolding, the Tala dev endpoint. |
 
 If a task is about what a visitor sees, the answer is in `public/site/`.
@@ -76,6 +76,15 @@ passcode page any more.
   nothing and names the stop to pin. Data is one `site_settings` row,
   `getting_around`; rules and tests live in `transport-model.js`,
   `transport-map.js` and `tests/getting-around.test.cjs`.
+- **2026-12-06 (fix):** "Show on map" and "Route on map" did nothing because
+  they read `window.map`, and `map` in `app-map-explore-today.js` is a
+  top-level `let` — a global binding, never a window property. The map module
+  now publishes `window.sanvicMap`, the sheet and the route layer ask for it,
+  both wait for the panels to close and call `invalidateSize()` before
+  framing the route, and a button that finds no map says so in the sheet
+  instead of closing silently. The lines were also being drawn underneath the
+  Explore/Today sheets (`dockNav("discover")`); they now clear the panels and
+  stand on the bare map.
 - **2026-11-24:** live Today snapshot (Open-Meteo weather, sea state, sunset,
   moon phase, 10-minute cache), the Pulse Now map layer (next 4 h of tribes and
   events, driven by the new `lat`/`lng`/`starts_at` columns) and an
