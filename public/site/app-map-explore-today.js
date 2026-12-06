@@ -779,6 +779,7 @@ function destinationImageLoadFallback(img, placeId) {
 // pick from. Keep this in sync with the picker list below. Rendered into
 // a <svg viewBox="0 0 24 24" stroke="currentColor"...> wrapper.
 const EXTRA_ICONS = {
+  bus: '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2 0-.4-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>',
   tag: '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5"/>',
   film: '<rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><path d="M7 2v20"/><path d="M17 2v20"/><path d="M2 12h20"/><path d="M2 7h5"/><path d="M2 17h5"/><path d="M17 7h5"/><path d="M17 17h5"/>',
   zap: '<path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>',
@@ -2798,8 +2799,19 @@ function renderExploreContent() {
   const keys = Object.keys(catStyle).filter((k) => destinations.some((d) => d.category === k));
   // Show real categories only; the admin remains free to add or rename them.
   const ribbon = document.getElementById("esRibbon");
+  // "Transportation" is a doorway, not a filter: the directory has no transport
+  // rows yet, so the chip opens the Getting around sheet instead of emptying
+  // the list. If a transport category ever gains places, the data chip wins and
+  // this shortcut steps aside.
+  const hasTransportCategory = keys.some(
+    (k) => /transport/i.test(k) || /transport/i.test(String(catStyle[k].label || "")),
+  );
+  const transportChip = hasTransportCategory
+    ? ""
+    : `<button class="es-chip es-chip-door" data-transport="1" aria-label="Open getting around: jeepney, bus and shuttle timetables" onclick="if(window.sanvicGettingAround) sanvicGettingAround.open()">${lucideSvg("bus", 14)}<span class="es-chip-label">Transportation</span></button>`;
   const chipHtml =
     `<button class="es-chip ${exploreState.category === "all" ? "accent" : ""}" data-category="all" aria-pressed="${exploreState.category === "all"}" onclick="selectExploreCategory('all')"><span class="es-chip-label">All places</span></button>` +
+    transportChip +
     keys
       .map(
         (k) =>
@@ -3863,7 +3875,13 @@ function renderTodayContent() {
         ${d.notices.length ? d.notices.map((n) => `<li class="tnotice"><span class="tn-glyph">${lucideSvg("triangle-alert", 14)}</span><span>${escT(n.text)}</span></li>`).join("") : `<li class="tnotice tnotice-empty"><span>${escT("Nothing to flag today.")}</span></li>`}
       </ul>
     </article>`;
-  host.innerHTML = snap + pick + happening + joinable + weather + locals + notices;
+  // Getting around is its own sheet; the card is built by getting-around.js
+  // and stays absent if that module has not loaded.
+  const gettingAround =
+    typeof window !== "undefined" && typeof window.sanvicGettingAroundCard === "function"
+      ? window.sanvicGettingAroundCard()
+      : "";
+  host.innerHTML = snap + gettingAround + pick + happening + joinable + weather + locals + notices;
   if (keepScroll) scroller.scrollTop = keepScroll;
 }
 

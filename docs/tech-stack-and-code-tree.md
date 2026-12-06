@@ -1,14 +1,19 @@
 # SANVIC — Tech Stack, Code Tree & Flow
 
-Verified **2026-11-09** on branch `arena/afee70dd-golden-goose-eggs-work`
-(HEAD `6f03786`, "Cleanup: remove dead weight, fix search matching, format, split
-app.js into seven files"). Every count below was taken from the files on disk
-and from a clean `npm ci` + lint/typecheck/test/build run, not from earlier
-notes. This file supersedes the 2026-11-01 version.
+Verified **2026-12-06** on branch `arena/fba097a1-golden-goose-eggs-work`
+(HEAD `376c557`, "Feed Today snapshot with live weather, sea, sunset and moon
+data"). Every count below was taken from the files on disk and from a clean
+`npm ci` + lint/typecheck/test/build run, not from earlier notes. This file
+supersedes the 2026-11-09 version.
+
+> The clone carries a single squashed commit, so the older hashes quoted in
+> earlier versions of this document (`6f03786`, etc.) are not in its history.
+> Treat this file, `README.md`, `AGENTS.md` and `HANDOFF.md` as the record.
 
 SANVIC is an interactive map and community platform for San Vicente, Palawan:
 beaches, islands, stays, food and services for travellers, plus Tribes, Events,
-The Hunt, stories (Pulse) and a Backoffice for the people who edit the content.
+The Hunt, stories (Pulse), a live Today page and a Backoffice for the people who
+edit the content.
 
 ---
 
@@ -18,7 +23,7 @@ One repository, **two surfaces**, and only one of them is in the deploy.
 
 | Surface                                               | Path           | Status                                                                                                        |
 | ----------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------- |
-| **The product** — vanilla-JS single page              | `public/site/` | Live. All real work happens here. 22,657 lines, no build step.                                                |
+| **The product** — vanilla-JS single page              | `public/site/` | Live. All real work happens here. 28,810 lines, no build step.                                                |
 | **React/TanStack shell** (SSR, `/`, `/api/tala-chat`) | `src/`         | Development only under the current `vercel.json`. Not built, not served in production. Used by `npm run dev`. |
 
 The product is **static files with no build step**. The app scripts and
@@ -64,7 +69,7 @@ does today.
    taps on the SANVIC.PH logo in the header, or via `?admin=1`. Writes with the
    public publishable key, permitted by
    `supabase/migrations/20261101090000_open_backoffice_writes.sql`. Photo
-   Photo uploads use the publishable key too. The shared gallery
+   uploads use the publishable key too. The shared gallery
    (`mediaGalleryHtml` → `studioStoreImageFile`) posts to the
    `destination-images` bucket, which
    `20261101090000_open_backoffice_writes.sql` opened to `anon`; a session token
@@ -88,34 +93,39 @@ index.html
 ├─ <head>  Leaflet CSS, Google Fonts, inline <style> (the bulk of the design system)
 ├─ Leaflet JS (unpkg)
 ├─ supabase-js UMD (unpkg)
-├─ inline: window.SANVIC_DEPLOY_VERSION, window.SANVIC_SPLASH_HOLD = 4500
-├─ barangays.geojson.js          PSA Dec-2023 barangay boundaries
-├─ inline loader (?v=DEPLOY_VERSION, async=false → strict order):
+├─ inline: window.SANVIC_DEPLOY_VERSION ('2026-12-06-getting-around-v1'),
+│           window.SANVIC_SPLASH_HOLD = 4500
+├─ barangays.geojson.js          PSA Dec-2023 barangay boundaries (32 KB, minified)
+├─ inline loader (?v=DEPLOY_VERSION, async=false → strict order, 8 s stuck-splash notice):
 │    1. supabase-config.js       creates `sb`; then appends entry-flow,
-│                                personalize, pulse-demo-content
-│    2. explore-model.js         pure Explore state
-│    3. admin-model.js           pure Backoffice rules
-│    4. app-core.js              data, samples policy, live-data state (252 ln)
-│    5. app-map-explore-today.js identity, taxonomy + icons, map, Today, Explore (2,943 ln)
-│    6. app-pulse.js             feed, tribes, events, Lounge (2,644 ln)
-│    7. app-weather.js           hero weather widget, then boot on `load` (1,374 ln)
-│    8. app-backoffice.js        the in-app Backoffice panel (1,413 ln)
-│    9. app-place-details.js     the place sheet: gallery, video, tips, contacts (2,595 ln)
-│   10. app-pulse-admin-my-sanvic-hunt.js  moderation, My Sanvic, the Hunt (1,390 ln)
-│   11. admin-studio.js          Backoffice UI, overrides window.openAdminPanel (2,979 ln)
-│   12. kmz-import.js            KMZ upload UI (426 ln)
-├─ explore-ux.css
-└─ admin-ux.css
+│                                personalize, pulse-demo-content (26 ln)
+│    2. explore-model.js         pure Explore state (258 ln)
+│    3. admin-model.js           pure Backoffice rules (447 ln)
+│    4. transport-model.js       pure timetable rules + sample data (450 ln)
+│    5. app-core.js              data, samples policy, live-data state (265 ln)
+│    6. app-map-explore-today.js identity, taxonomy + icons, map, Today,
+│                                Explore, Pulse Now layer (4,080 ln)
+│    7. app-pulse.js             feed, tribes, events, Lounge (2,928 ln)
+│    8. app-weather.js           hero + Today live snapshot, then boot on `load` (1,858 ln)
+│    9. app-backoffice.js        the in-app Backoffice panel (1,411 ln)
+│   10. app-place-details.js     the place sheet + Backoffice editors (3,201 ln)
+│   11. welcome-page.js          editorial welcome after the logo intro (161 ln)
+│   12. getting-around.js        Getting around sheet + Backoffice tab (1,099 ln)
+│   13. app-pulse-admin-my-sanvic-hunt.js  moderation, My Sanvic, the Hunt (1,528 ln)
+│   14. admin-studio.js          Backoffice UI, overrides window.openAdminPanel (3,325 ln)
+│   15. kmz-import.js            KMZ upload UI (526 ln)
+├─ explore-ux.css                (2,039 ln)
+└─ admin-ux.css                  (1,914 ln)
 ```
 
-That is 15 app JavaScript files (12 loader entries + the 3 appended by
-`supabase-config.js`), plus `barangays.geojson.js` — 16 `.js` files in
+That is 18 app JavaScript files (15 loader entries + the 3 appended by
+`supabase-config.js`), plus `barangays.geojson.js` — 19 `.js` files in
 `public/site/`.
 
-The app was one 12,617-line `app.js` until the Phase 4 split; entries 4–10 are
-that file cut at section boundaries and loaded in the same order, so nothing
-about execution changed (12,611 lines after Prettier removed six blank joins).
-They share one global scope, as `app.js` always did.
+The app was one 12,617-line `app.js` until the Phase 4 split; the five big
+`app-*.js` files are that file cut at section boundaries and loaded in the same
+order, so nothing about execution changed. They share one global scope, as
+`app.js` always did.
 
 `app-weather.js` listens for `load` and starts: hide the splash after
 `SANVIC_SPLASH_HOLD`, then `initAuth()` (device identity), weather, then show the
@@ -142,65 +152,75 @@ Three files that were present but never loaded have been removed:
 
 ```
 golden-goose-eggs-work/
-├── public/site/                    # ★ THE PRODUCT — static, no build step, 22,657 lines
-│   ├── index.html        2,497 ln  # every screen's markup + the design system CSS
-│   ├── app-core.js         252 ln  # data, samples policy, live-data state
-│   ├── app-map-explore-today.js 2,943 ln # identity, taxonomy + icons, map, Today, Explore
-│   ├── app-pulse.js      2,644 ln  # Pulse: feed, tribes, events, Lounge
-│   ├── app-weather.js    1,374 ln  # hero weather widget, then boot on `load`
-│   ├── app-backoffice.js 1,413 ln  # the in-app Backoffice panel
-│   ├── app-place-details.js 2,595 ln # the place sheet: gallery, video, tips, contacts
-│   ├── app-pulse-admin-my-sanvic-hunt.js 1,390 ln # moderation, My Sanvic, the Hunt
-│   ├── admin-studio.js   2,979 ln  # Backoffice UI (overrides openAdminPanel)
+├── public/site/                    # ★ THE PRODUCT — static, no build step, 28,810 lines
+│   ├── index.html        2,681 ln  # every screen's markup + the design system CSS
+│   ├── app-core.js         265 ln  # data, samples policy, live-data state
+│   ├── app-map-explore-today.js 4,080 ln # identity, taxonomy + icons, map, Today, Explore, Pulse Now
+│   ├── app-pulse.js      2,928 ln  # Pulse: feed, tribes, events, Lounge
+│   ├── app-weather.js    1,858 ln  # hero weather + Today live snapshot (sea, sunset, moon), boot on `load`
+│   ├── app-backoffice.js 1,411 ln  # the in-app Backoffice panel
+│   ├── app-place-details.js 3,201 ln # place sheet + Backoffice editors (incl. Welcome page)
+│   ├── app-pulse-admin-my-sanvic-hunt.js 1,528 ln # moderation, My Sanvic, the Hunt
+│   ├── admin-studio.js   3,325 ln  # Backoffice UI (overrides openAdminPanel)
 │   ├── admin-model.js      447 ln  # Backoffice rules: publishing, validation (unit-tested)
-│   ├── kmz-import.js       500 ln  # KMZ/KML upload + preview (points only, folder→category/barangay, in-file dups)
-│   ├── entry-flow.js             # first-visit onboarding (native dialog, admin-editable)
+│   ├── transport-model.js  450 ln  # timetable rules + sample data (unit-tested, pure)
+│   ├── kmz-import.js       526 ln  # KMZ/KML upload + preview (points only, folder→category/barangay, in-file dups)
+│   ├── welcome-page.js     161 ln  # editorial welcome after the splash; config in site_settings.welcome_page
+│   ├── getting-around.js 1,099 ln  # Getting around sheet + its Backoffice tab (map picker)
+│   ├── entry-flow.js       409 ln  # first-visit onboarding (native dialog, admin-editable) — ON
 │   ├── personalize.js      129 ln  # locale, units, preferences
 │   ├── explore-model.js    258 ln  # Explore filtering/sorting (unit-tested, pure)
 │   ├── pulse-demo-content.js 73 ln # Pulse seed content
 │   ├── supabase-config.js   26 ln  # project URL + publishable key + module loader
-│   ├── barangays.geojson.js        # 32 KB boundary geometry
-│   ├── admin-ux.css      1,826 ln  # Backoffice layout (phone drawer → desktop)
-│   ├── explore-ux.css    1,146 ln  # Explore sheet + map control styling
-│   └── assets/                     # logo, 4 hero photos, 6 Pulse photos
+│   ├── barangays.geojson.js        # 32 KB boundary geometry (4 lines, minified)
+│   ├── admin-ux.css      1,914 ln  # Backoffice layout (phone drawer → desktop)
+│   ├── explore-ux.css    2,039 ln  # Explore sheet + map control styling
+│   └── assets/           20 files  # 2 logos, 4 San Vicente photos, 7 sample place photos, 6 Pulse photos, welcome hero
 │
 ├── src/                            # REACT SHELL — dev only under vercel.json
 │   ├── routes/
 │   │   ├── __root.tsx      135 ln  # document shell, SEO meta
 │   │   ├── index.tsx        36 ln  # / → window.location.replace('/site/index.html?v=…')
-│   │   └── api/tala-chat.ts 14 ln  # same Tala handler as the Vercel Function
+│   │   ├── api/tala-chat.ts 14 ln  # same Tala handler as the Vercel Function
 │   │   └── README.md               # TanStack file-routing conventions
-│   ├── components/ui/              # 9 shadcn primitives, imported by nothing (see §8)
+│   ├── components/ui/              # 9 shadcn primitives, imported by nothing (see §9)
 │   ├── integrations/supabase/      # browser client, auth middleware/attacher,
 │   │                               # types.ts (993 ln)
-│   ├── lib/                        # kmz-parser, buildVersion, error-capture,
+│   ├── lib/                        # kmz-parser (235 ln), buildVersion, error-capture,
 │   │                               # error-page, utils
 │   ├── hooks/use-mobile.tsx
 │   ├── router.tsx · start.ts · server.ts · styles.css
 │   ├── routeTree.gen.ts            # generated — never edit by hand
-│   └── (31 .ts/.tsx files, 33 files total)
+│   └── (26 .ts/.tsx files, 28 files total, 2,294 lines)
 │
 ├── server/tala.js  (352 ln)        # OpenRouter proxy: prompt, knowledge, rate limit
+├── server/tala.d.ts (11 ln)        # types for the proxy
 ├── api/tala.js      (18 ln)        # Vercel Function → server/tala.js (/api/tala-chat)
 │
 ├── supabase/
-│   ├── migrations/  32 files       # historical record, NOT replayable
+│   ├── migrations/  33 files       # historical record, NOT replayable
 │   ├── scripts/                    # health check, make_admin, 2 verifications
 │   ├── config.toml                 # project_id = khbtdhvoghdlicgidgkc
 │   └── seed_images.sql
 │
-├── tests/                          # 10 test files + support/client.cjs, node --test
+├── tests/                          # 14 test files + support/client.cjs, node --test
 │   ├── admin-model.test.cjs      192 ln
 │   ├── admin-ui.test.cjs         139 ln
-│   ├── content-policy.test.cjs   111 ln
+│   ├── barangay-label.test.cjs    16 ln
+│   ├── content-policy.test.cjs   120 ln
 │   ├── dom-contract.test.cjs      84 ln
-│   ├── explore-model.test.cjs    234 ln
+│   ├── explore-model.test.cjs    244 ln
 │   ├── explore-search.test.cjs   143 ln
 │   ├── feed.test.cjs             143 ln
 │   ├── kmz-import.test.mjs       185 ln
+│   ├── location-banner.test.cjs   70 ln
+│   ├── map-now-layer.test.cjs    669 ln  # Pulse Now layer, map hierarchy, sample photos
 │   ├── map-tools.test.cjs        104 ln
+│   ├── place-photo-strip.test.cjs 24 ln
 │   ├── tala-server.test.mjs      216 ln
-│   └── support/client.cjs          # rebuilds the client from the loader lists
+│   └── support/client.cjs        134 ln  # rebuilds the client from the loader lists
+│
+├── scripts/                       # one-off TRES importer (finish-tres.mjs, import-tres.mjs)
 │
 ├── docs/
 │   ├── tech-stack-and-code-tree.md # this file
@@ -211,18 +231,67 @@ golden-goose-eggs-work/
 │
 ├── vercel.json                     # static public/site, /api rewrite, cache headers
 ├── vite.config.ts                  # React shell only; not used by the product
-├── package.json · tsconfig.json · eslint.config.js · .prettierrc
+├── package.json · tsconfig.json · eslint.config.js · .prettierrc · components.json
 ├── .env.example                    # public Supabase values only
-├── components.json                 # shadcn config for src/components/ui
 └── README.md · AGENTS.md · HANDOFF.md · THIRD-PARTY-NOTICES.md
 ```
 
-Totals: **22,657 lines** in `public/site`, **26 TypeScript files** in `src`,
-**352 lines** of Tala server code, **32 migrations**, **10 test files**.
+Totals: **28,810 lines** in `public/site` (22,176 JS + 3,953 CSS + 2,681 HTML;
+`barangays.geojson.js` is minified and excluded), **26 TypeScript files**
+(2,294 lines) in `src`, **381 lines** of Tala server code, **33 migrations**,
+**15 test files** (2,660 lines including support).
 
 ---
 
-## 4. How a screen works
+## 4. What changed since the 2026-11-09 audit
+
+Three features landed on 2026-11-24; they are why several files grew sharply.
+
+1. **Today is live, not editorial-only.** `refreshTodaySnapshot()` in
+   `app-weather.js` calls Open-Meteo (`/v1/forecast` for temperature, weather
+   code, wind and sunset; `marine-api.open-meteo.com` for wave height), derives a
+   sea state (`Calm` < 0.5 m → `Rough seas` ≥ 2.5 m) and a moon-phase name from a
+   synodic calculation. The payload is cached in `localStorage`
+   (`sanvic_today_snapshot_v1`) for 10 minutes, published as
+   `window.SANVIC_TODAY_SNAPSHOT` and broadcast on the `sanvic:today-snapshot`
+   event. `openTodaySheet()` listens for it. Any failure logs a warning and
+   leaves the editorial content in place — no empty cards.
+2. **Pulse Now is a real map layer.** `refreshLivePulseNow()` in
+   `app-map-explore-today.js` paints tribe and event chips for the **next four
+   hours** using the structured `lat`, `lng` and `starts_at` columns added by
+   `supabase/migrations/20261112000000_pulse_now_location_time.sql`. It only
+   runs on the map tab, refreshes every 2 minutes, validates coordinates against
+   a San Vicente bounding box, and disables itself cleanly if the optional
+   columns are missing (older databases). Partner-preview mode rolls demo times
+   forward instead.
+3. **An editorial welcome page.** `welcome-page.js` renders a full-screen
+   introduction after the existing logo splash (the splash itself is untouched).
+   Copy and hero image come from `site_settings.welcome_page`; the Backoffice
+   editor lives in `app-place-details.js` (`Welcome page` card, with image
+   upload plus JSON import/export). Missing or malformed config falls back to
+   the built-in copy.
+
+Added **2026-12-06**:
+
+4. **Getting around is a sheet, not a page.** `getting-around.js` opens from a
+   card at the top of Today and a “Transportation” chip in the Explore ribbon
+   (a doorway, not a filter — it steps aside if a real transport category ever
+   gains places). It is edited in its own Backoffice tab
+   (Backoffice → Getting around). One `site_settings` row, key `getting_around`,
+   holds terminals and services; `transport-model.js` owns the rules (Manila
+   clock, next departure, day filtering, sample data). The three services —
+   Poblacion ↔ Binga jeepney, El Nido ↔ San Vicente bus, Port Barton → San
+   Vicente shuttle — ship as **labelled sample times** until an editor saves a
+   real timetable. Terminal pins are optional and placed with a map picker.
+   No new tables: rerouting is an edit to the from/to names and times.
+
+Test coverage moved with them: `map-now-layer.test.cjs` (669 lines) is new, as
+are `location-banner.test.cjs`, `barangay-label.test.cjs`,
+`place-photo-strip.test.cjs` and `getting-around.test.cjs`.
+
+---
+
+## 5. How a screen works
 
 Every screen follows the same three steps. Learn this pattern once and the rest
 of the app scripts is readable.
@@ -242,11 +311,12 @@ then re-renders the list it belongs to.
 
 ### The one data load
 
-`loadDataFromSupabase()` fires once, and again when the Backoffice opens. It
-issues ~17 parallel selects and assigns module-level arrays (`destinations`,
-`tribes`, `events`, `todayContent`, `huntRiddles`, …). Every render function
-reads those arrays — they do not query again. If a screen looks empty, that
-load failed or a table is empty; it is not a rendering bug.
+`loadDataFromSupabase()` (in `app-map-explore-today.js`) fires once, and again
+when the Backoffice opens. It issues **17 parallel selects** (each wrapped so an
+optional table cannot take the directory down) and assigns module-level arrays
+(`destinations`, `tribes`, `events`, `todayContent`, `huntRiddles`, …). Every
+render function reads those arrays — they do not query again. If a screen looks
+empty, that load failed or a table is empty; it is not a rendering bug.
 
 ### Identity: a device, not an account
 
@@ -261,21 +331,24 @@ Clearing browser data resets that person. There is nothing to recover, by design
 
 ---
 
-## 5. Map of features to code
+## 6. Map of features to code
 
 | Feature                         | Markup                                                                                     | Logic                                                                                                                                                                                                                                  |
 | ------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Map, pins, layers, zoom         | `#map` in `index.html`                                                                     | `app-map-explore-today.js`, `mountMap`, `renderPins`, single-active-layer system                                                                                                                                                       |
 | Place detail sheet              | `.dest-sheet`                                                                              | `app-place-details.js`, `openDestSheet`                                                                                                                                                                                                |
 | Explore list + filters          | `#exploreSheet` (search + barangay row hidden unless `site_settings.explore_filters=true`) | `explore-model.js` (pure) + `app-map-explore-today.js`                                                                                                                                                                                 |
-| Today                           | `#todayPage` (scrolls) `#todayScroll` (cards)                                              | `app-map-explore-today.js`, `openTodaySheet`, `refreshTodayPicks`                                                                                                                                                                      |
+| Today                           | `#todayPage` (scrolls) `#todayScroll` (cards)                                              | `app-map-explore-today.js`, `openTodaySheet`, `refreshTodayPicks`; live weather/sea/sunset/moon from `app-weather.js`                                                                                                                  |
+| Getting around (sheet)          | Overlay `#sanvicGettingAround` (injected)                                                  | `getting-around.js` sheet + `transport-model.js`; Today card and Explore “Transportation” chip; data in `site_settings.getting_around`; edited in Backoffice → Getting around                                                          |
+| Pulse Now (map layer)           | Marker chips on `#map`                                                                     | `app-map-explore-today.js`, `refreshLivePulseNow`, `setPulseNowMapOpen` — next 4 h, 2 min refresh, map tab only                                                                                                                        |
 | Tribes / Events / Lounge / Feed | `#pv2Scroll` (whole page scrolls, like The Hunt)                                           | `app-pulse.js` (feed, tribes, events, Lounge)                                                                                                                                                                                          |
 | The Hunt (riddles)              | Hunt pane                                                                                  | `app-pulse-admin-my-sanvic-hunt.js`: whole photo in the card, tap → `openRiddleView` (full photo, verse, Prev/Next + swipe), 200 m GPS unlock; edited in Backoffice → The Hunt → Riddles (`adminEditRiddle` in `app-place-details.js`) |
 | My Journey                      | Journey pane                                                                               | `app-pulse-admin-my-sanvic-hunt.js` (My Sanvic panel)                                                                                                                                                                                  |
 | Search                          | `#searchInput`                                                                             | `app-map-explore-today.js`                                                                                                                                                                                                             |
 | Tala (assistant)                | Tala sheet                                                                                 | `app-map-explore-today.js` (keyword replies) + `/api/tala-chat` (AI, optional)                                                                                                                                                         |
-| Backoffice                      | `#adminPanelOverlay`                                                                       | `admin-studio.js` + `app-backoffice.js` + `app-pulse-admin-my-sanvic-hunt.js` (moderation)                                                                                                                                             |
-| Entry questions                 | `#sanvicEntry` (native `<dialog>`)                                                          | `entry-flow.js` — on for new devices; steps/answers/next actions in `site_settings.entry_flow_v2`, editable in Backoffice → Onboarding                                                                                              |
+| Welcome page                    | Full-screen overlay after the splash                                                       | `welcome-page.js`; copy/image in `site_settings.welcome_page`, edited in Backoffice → Site (`app-place-details.js`)                                                                                                                    |
+| Backoffice                      | `#adminPanelOverlay`                                                                       | `admin-studio.js` + `app-backoffice.js` + `app-place-details.js` (editors) + `app-pulse-admin-my-sanvic-hunt.js` (moderation)                                                                                                          |
+| Entry questions                 | `#sanvicEntry` (native `<dialog>`)                                                         | `entry-flow.js` — ON (`DEFAULT_CONFIG.enabled = true`, four required multi-selects); steps/answers/next actions in `site_settings.entry_flow_v2`, editable in Backoffice → Onboarding                                                  |
 
 `admin-studio.js` defines `window.openAdminPanel`, which **overrides** the
 function of the same name in `app-backoffice.js`. When changing how admin opens,
@@ -283,7 +356,7 @@ change the one in `admin-studio.js` — the app's copy is not what runs.
 
 ---
 
-## 6. Data layer
+## 7. Data layer
 
 **31 tables are queried by the client**, grouped:
 
@@ -302,7 +375,13 @@ change the one in `admin-studio.js` — the app's copy is not what runs.
 
 Migration history contains **22 `CREATE TABLE`, 87 `CREATE POLICY` and 11
 functions**; tables that predate the history are not in those counts but are
-queried by the client.
+queried by the client. The newest migration
+(`20261112000000_pulse_now_location_time.sql`) only adds `lat`, `lng` and
+`starts_at` to `tribes` and `events`, plus two partial indexes.
+
+Two visitor-facing surfaces are configured in `site_settings` rows rather than
+new tables: `welcome_page` (the editorial intro) and `getting_around` (terminals
+and timetables, sample data until an editor saves a real one).
 
 Storage buckets: `destination-images`, `destination-videos`, `media`,
 `traveler-experiences`, `pulse-media`. Photo credits live on the rows
@@ -316,6 +395,18 @@ state. Storage image uploads still require an authenticated admin session.
 
 **Migrations are history, not a replayable path.** The live database is the
 source of truth.
+
+### External runtime dependencies
+
+Both are public, keyless APIs called straight from the browser:
+
+| Service                                  | Used for                                | Failure behaviour                  |
+| ---------------------------------------- | --------------------------------------- | ---------------------------------- |
+| `api.open-meteo.com` `/v1/forecast`      | temperature, weather code, wind, sunset | warn, keep editorial Today content |
+| `marine-api.open-meteo.com` `/v1/marine` | wave height → sea state                 | sea state falls back to `—`        |
+
+The Today snapshot is cached for 10 minutes, so Open-Meteo sees at most six
+requests per visitor per hour.
 
 ### Tala's AI
 
@@ -332,7 +423,7 @@ source of truth.
 
 ---
 
-## 7. Reading order for someone new
+## 8. Reading order for someone new
 
 1. `index.html` tail — see the loader list and the deploy stamp.
 2. `app-core.js` — fallback data, samples policy and live-data state.
@@ -346,20 +437,32 @@ Skip, for now: `src/`, the shadcn primitives, the AST-ish checks in
 
 ---
 
-## 8. Current state and known drift (2026-11-09)
+## 9. Current state and known drift (2026-12-06)
 
-- **The first-visit questionnaire is ON for new devices.** It opens as a native
+- **The first-visit questionnaire is ON.** `entry-flow.js` defaults to
+  `enabled: true` with four required multi-selects. It opens as a native
   `<dialog>` after `SANVIC_SPLASH_HOLD`. Steps, answer options and each answer's
-  `nextAction` are stored in `site_settings` under `entry_flow_v2`; the Backoffice
-  → Onboarding tab can add, edit and delete them without a deploy. The entered
-  name is saved on the device as the visitor identity via `personSave()` — no
-  login, email or account.
+  `nextAction` are stored in `site_settings` under `entry_flow_v2`; the
+  Backoffice → Onboarding tab can add, edit and delete them without a deploy.
+  The entered name is saved on the device as the visitor identity via
+  `personSave()` — no login, email or account.
 - **No visitor login and no admin PIN anywhere.** The in-app Backoffice opens
-  from three taps on the logo (or `?admin=1`) and has no passcode. The old React
-  `/admin` page was deleted on 2026-11-09.
+  from three taps on the logo (or `?admin=1`) and has no passcode.
 - **`src/` is not in the production deploy.** `vercel.json` serves
   `public/site/` with no build. If the React shell is still wanted in
   production, that is a deliberate config change, not a bug fix.
+- **Formatting has drifted and `npm run lint` is red.** Two app scripts
+  (`app-map-explore-today.js`, `app-weather.js`) and `tests/map-now-layer.test.cjs`
+  are committed with CRLF endings — one "Delete `␍`" error per line, which alone
+  accounts for 6,607 of the 6,929 `prettier/prettier` errors. `explore-ux.css` and
+  `index.html` carry CRLF too (Prettier checks but ESLint ignores them). The
+  remaining ~322 errors are ordinary formatting diffs in `scripts/*.mjs`,
+  `app-place-details.js` (56), `welcome-page.js` (13) and four test files. Add the
+  usual 2 `react-refresh` warnings in `ui/button.tsx` and `ui/toggle.tsx`, and
+  `npx prettier --check .` names 13 files. This is cosmetic, not a behaviour bug —
+  but a green lint is no longer a safe assumption. Fixing it means normalising line
+  endings plus `prettier --write` on those files, then re-running the behaviour
+  tests (which should not care).
 - **`src/components/ui/` is 9 files** (button, dialog, input, label, separator,
   sheet, skeleton, toggle, tooltip). Nothing outside that folder imports them.
   Kept as scaffolding.
@@ -369,8 +472,7 @@ Skip, for now: `src/`, the shadcn primitives, the AST-ish checks in
 - **Tests read behaviour, not source text.** `tests/support/client.cjs` builds
   the client from the loader lists in `index.html` and `supabase-config.js` and
   matches canonicalised snippets (`has`, `count`, `after`, `between`). That is
-  what allowed `app.js` and `explore-ux.css` to be formatted and `app.js` to be
-  split without rewriting assertions.
+  what allowed `app.js` to be split and formatted without rewriting assertions.
 - **The app is one global scope, split into files.** The split made it
   navigable, not decoupled; real decoupling means ES modules, which needs a
   bundler the product does not have. `explore-model.js` and `admin-model.js`
@@ -381,21 +483,24 @@ Skip, for now: `src/`, the shadcn primitives, the AST-ish checks in
 
 ---
 
-## 9. Verification baseline
+## 10. Verification baseline
 
-Run from a clean checkout:
+Run from a clean checkout on 2026-12-06 (Node 22.22.3 / npm 10.9.8):
 
 ```bash
-npm ci          # 348 packages
-npm run lint    # 0 errors, 2 react-refresh warnings (ui/button.tsx, ui/toggle.tsx)
-npx tsc --noEmit  # clean
-npm test        # 72 assertions: 68 pass, 4 skipped, 0 fail (~4 s)
-npm run build   # Nitro → .output/ (Cloudflare-compatible), ~0.5 s
-npx prettier --check .   # clean
-npm run dev     # Vite 8 dev server; 8080 (or the next free port)
+npm ci                    # 348 packages, ~9 s
+npm run lint              # ✗ 6,929 prettier errors (CRLF drift, see §9) + 2 warnings
+npx tsc --noEmit          # ✓ clean
+npm test                  # ✓ 111 assertions: 107 pass, 4 skipped, 0 fail (~3.5 s)
+npm run build             # ✓ Nitro → .output/ (Cloudflare-compatible), ~0.5 s
+npx prettier --check .    # ✗ 13 files (same CRLF drift)
+npm run dev               # ✓ Vite 8 dev server; 8080 (or the next free port)
 ```
 
 The 4 skips are `tests/kmz-import.test.mjs`'s DOMParser cases — that file skips
 them when the runtime has no DOM parser (plain Node). They are not failures.
+Three more assertions in `tests/explore-model.test.cjs` skip when `node_modules`
+is absent; after `npm ci` they run, which is why a baseline taken mid-install
+reads 92/7.
 
-Last verified: **2026-11-09**, Node 22.22.3 / npm 10.9.8.
+Last verified: **2026-12-06**, Node 22.22.3 / npm 10.9.8.

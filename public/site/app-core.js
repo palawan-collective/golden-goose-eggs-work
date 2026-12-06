@@ -144,7 +144,7 @@ const DEFAULT_TALA_DATA = [
   },
   {
     kw: ["get", "transport", "flight", "bus", "ferry", "travel"],
-    r: `<strong>Getting Around San Vicente</strong><br><br>Puerto Princesa → San Vicente: van or bus, usually 3–4.5 hours.<br>Poblacion → Port Barton: around 1–1.5 hours by road.<br><br>Local movement: tricycle, motorbike rental, hired van, and boat transfers for islands. Confirm schedules one day ahead.`,
+    r: `<strong>Getting Around San Vicente</strong><br><br>Puerto Princesa → San Vicente: van or bus, usually 3–4.5 hours.<br>Poblacion → Port Barton: around 1–1.5 hours by road.<br><br>Local movement: tricycle, motorbike rental, hired van, and boat transfers for islands. Open <strong>Today → Getting around</strong> for the jeepney, bus and shuttle timetables. Confirm schedules one day ahead.`,
   },
   {
     kw: ["budget", "cost", "money", "price", "cheap"],

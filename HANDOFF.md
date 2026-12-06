@@ -1,24 +1,28 @@
 # HANDOFF
 
-Rewritten 2026-11-09. A new session — or a business partner — can pick up from
-here without re-deriving anything. For the code map, read
+Rewritten 2026-11-09, re-verified 2026-12-06. A new session — or a business
+partner — can pick up from here without re-deriving anything. For the code map, read
 `docs/tech-stack-and-code-tree.md`; this file is the state of the project.
 
 ---
 
 ## 1. Where things stand
 
-The repo is clean and green on branch `arena/afee70dd-golden-goose-eggs-work`
-(HEAD `6f03786`):
+The working tree is on branch `arena/fba097a1-golden-goose-eggs-work`
+(HEAD `376c557`, "Feed Today snapshot with live weather, sea, sunset and moon
+data"):
 
 | Check                 | Result                                                       |
 | --------------------- | ------------------------------------------------------------ |
 | `npm ci`              | 348 packages                                                  |
-| `npm run lint`        | 0 errors, 2 `react-refresh` warnings (unimported shadcn files) |
+| `npm run lint`        | ✗ 6,929 Prettier errors (CRLF in two app scripts + one test), 2 `react-refresh` warnings |
 | `npx tsc --noEmit`    | clean                                                         |
-| `npm test`            | 72 assertions: 68 pass, 4 skipped (no DOMParser), 0 fail      |
+| `npm test`            | 111 assertions: 107 pass, 4 skipped (no DOMParser), 0 fail    |
 | `npm run build`       | succeeds (Nitro → `.output/`)                                 |
-| `npx prettier --check .` | clean                                                      |
+| `npx prettier --check .` | ✗ 13 files (same line-ending drift)                        |
+
+The lint/format drift is cosmetic — no behaviour changed — and is documented in
+`docs/tech-stack-and-code-tree.md` §9.
 
 There is no blocking "fill in the secret key" step any more. The product writes
 with the publishable key, and the Backoffice works without a login.
@@ -29,7 +33,7 @@ with the publishable key, and the Backoffice works without a login.
 
 | | Surface | Status | What it is |
 |---|---|---|---|
-| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 22,657 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
+| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 28,810 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
 | **`src/`** | React 19 + TanStack Start shell. | **Development only** under the current `vercel.json`. | `/` redirect into the static client, the shadcn scaffolding, the Tala dev endpoint. |
 
 If a task is about what a visitor sees, the answer is in `public/site/`.
@@ -58,6 +62,18 @@ passcode page any more.
 - Tala: keyword client replies plus an optional OpenRouter proxy with rate
   limiting and a model saved in `tala_settings`
 - Deploy pinned down to a static Vercel upload of `public/site` plus one function
+- **2026-12-06:** **Getting around** — a sheet opened from Today lists terminals
+  (opened from a Today card and from an Explore “Transportation” chip) and the jeepney (Poblacion ↔ Binga), bus (El Nido ↔ San Vicente) and shuttle
+  (Port Barton → San Vicente) timetables. All times are **sample data**,
+  labelled as such, and edited in the new Backoffice → Getting around tab
+  (terminals with a map picker, services, days, departures, fares). Data is one
+  `site_settings` row, `getting_around`; rules and tests live in
+  `transport-model.js` + `tests/getting-around.test.cjs`.
+- **2026-11-24:** live Today snapshot (Open-Meteo weather, sea state, sunset,
+  moon phase, 10-minute cache), the Pulse Now map layer (next 4 h of tribes and
+  events, driven by the new `lat`/`lng`/`starts_at` columns) and an
+  admin-editable editorial welcome page (`welcome-page.js`,
+  `site_settings.welcome_page`)
 
 ## 4. What is not done (launch checklist)
 
