@@ -23,7 +23,7 @@ One repository, **two surfaces**, and only one of them is in the deploy.
 
 | Surface                                               | Path           | Status                                                                                                        |
 | ----------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------- |
-| **The product** — vanilla-JS single page              | `public/site/` | Live. All real work happens here. 29,544 lines, no build step.                                                |
+| **The product** — vanilla-JS single page              | `public/site/` | Live. All real work happens here. 29,599 lines, no build step.                                                |
 | **React/TanStack shell** (SSR, `/`, `/api/tala-chat`) | `src/`         | Development only under the current `vercel.json`. Not built, not served in production. Used by `npm run dev`. |
 
 The product is **static files with no build step**. The app scripts and
@@ -152,7 +152,7 @@ Three files that were present but never loaded have been removed:
 
 ```
 golden-goose-eggs-work/
-├── public/site/                    # ★ THE PRODUCT — static, no build step, 29,544 lines
+├── public/site/                    # ★ THE PRODUCT — static, no build step, 29,599 lines
 │   ├── index.html        2,682 ln  # every screen's markup + the design system CSS
 │   ├── app-core.js         265 ln  # data, samples policy, live-data state
 │   ├── app-map-explore-today.js 4,080 ln # identity, taxonomy + icons, map, Today, Explore, Pulse Now
@@ -163,11 +163,11 @@ golden-goose-eggs-work/
 │   ├── app-pulse-admin-my-sanvic-hunt.js 1,528 ln # moderation, My Sanvic, the Hunt
 │   ├── admin-studio.js   3,325 ln  # Backoffice UI (overrides openAdminPanel)
 │   ├── admin-model.js      447 ln  # Backoffice rules: publishing, validation (unit-tested)
-│   ├── transport-model.js  708 ln  # timetable rules, sample data, real pins + OSM road lines (unit-tested, pure)
+│   ├── transport-model.js  762 ln  # timetable rules, sample data, real pins + OSM road lines (unit-tested, pure)
 │   ├── transport-map.js    239 ln  # route lines on the main map: road solid, straight guide dashed, honest popups
 │   ├── kmz-import.js       526 ln  # KMZ/KML upload + preview (points only, folder→category/barangay, in-file dups)
 │   ├── welcome-page.js     161 ln  # editorial welcome after the splash; config in site_settings.welcome_page
-│   ├── getting-around.js 1,326 ln  # Getting around sheet, Today "Departing soon", stop picker, map picker
+│   ├── getting-around.js 1,327 ln  # Getting around sheet, Today "Departing soon", stop picker, map picker
 │   ├── entry-flow.js       409 ln  # first-visit onboarding (native dialog, admin-editable) — ON
 │   ├── personalize.js      129 ln  # locale, units, preferences
 │   ├── explore-model.js    258 ln  # Explore filtering/sorting (unit-tested, pure)
@@ -237,10 +237,10 @@ golden-goose-eggs-work/
 └── README.md · AGENTS.md · HANDOFF.md · THIRD-PARTY-NOTICES.md
 ```
 
-Totals: **29,544 lines** in `public/site` (22,909 JS + 3,953 CSS + 2,682 HTML;
+Totals: **29,599 lines** in `public/site` (22,964 JS + 3,953 CSS + 2,682 HTML;
 `barangays.geojson.js` is minified and excluded), **26 TypeScript files**
 (2,294 lines) in `src`, **381 lines** of Tala server code, **33 migrations**,
-**15 test files** (2,781 lines including support).
+**15 test files** (2,787 lines including support).
 
 ---
 

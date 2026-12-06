@@ -14,15 +14,16 @@ function model() {
 // Manila is UTC+8 all year.
 const manila = (iso) => new Date(iso);
 
-test("the bundled timetable carries the three San Vicente services", () => {
+test("the bundled timetable carries the four San Vicente services", () => {
   const m = model();
   const cfg = m.normalizeConfig(null);
   assert.equal(cfg.terminals.length, 4);
-  assert.equal(cfg.services.length, 3);
+  assert.equal(cfg.services.length, 4);
   const names = cfg.services.map((s) => s.name).join(" | ");
   assert.match(names, /Binga/);
   assert.match(names, /El Nido/);
   assert.match(names, /Port Barton/);
+  assert.match(names, /El Nido ↔ Port Barton van/, "vans run from Port Barton to El Nido too");
   assert.equal(cfg.mock, true, "sample data must announce itself");
   const jeepney = cfg.services.find((s) => s.id === "jeepney-binga");
   assert.equal(jeepney.status, "live");
@@ -42,7 +43,7 @@ test("the sheet and the editor read the same rules", () => {
 test("a corrupt saved row cannot empty the sheet on its own", () => {
   const m = model();
   // Not an object at all: the bundled sample is the only safe answer.
-  assert.equal(m.normalizeConfig("nope").services.length, 3);
+  assert.equal(m.normalizeConfig("nope").services.length, 4);
   assert.equal(m.normalizeConfig(null).terminals.length, 4);
   // A real object is respected, including deliberate empty lists.
   const emptied = m.normalizeConfig({ terminals: [], services: [] });
@@ -133,7 +134,7 @@ test("the Today summary prefers the soonest live service", () => {
   assert.equal(stats.next.serviceId, "jeepney-binga");
   assert.equal(stats.next.time, "07:00");
   assert.equal(stats.liveCount, 1);
-  assert.equal(stats.plannedCount, 2);
+  assert.equal(stats.plannedCount, 3, "two El Nido runs and the shuttle wait on times");
 });
 
 test("days read as words, not numbers", () => {
@@ -193,12 +194,17 @@ test("each sample route carries a real road line, not a straight hop", () => {
   assert.equal(shuttle.onRoad, true);
   assert.ok(shuttle.points.length > 10);
 
-  // The bus runs to El Nido, which has no pin yet: no line, and a named reason.
+  // El Nido is pinned now, so the bus and the Port Barton van both draw roads.
   const bus = m.routePoints(cfg, "bus-el-nido");
-  assert.equal(bus.drawable, false);
-  assert.equal(bus.pins.length, 1);
-  assert.equal(bus.stops[1].pinned, false, "the sheet names the stop to pin");
-  assert.equal(m.routes(cfg).length, 2, "the shuttle and the jeepney can draw");
+  assert.equal(bus.drawable, true);
+  assert.equal(bus.onRoad, true);
+  assert.equal(bus.points.length, 45, "San Vicente → El Nido, 123.5 km of road");
+  assert.ok(m.metersBetween(bus.points[bus.points.length - 1], bus.pins[1]) < 500);
+
+  const van = m.routePoints(cfg, "van-el-nido");
+  assert.equal(van.onRoad, true);
+  assert.equal(van.points.length, 34, "Port Barton → El Nido, 162.7 km of road");
+  assert.equal(m.routes(cfg).length, 4, "every service can draw");
 });
 
 test("a moved pin falls back to a straight guide instead of a stale road", () => {
@@ -212,14 +218,14 @@ test("a moved pin falls back to a straight guide instead of a stale road", () =>
   assert.equal(route.points.length, 2, "so it draws the honest straight guide");
   assert.equal(route.drawable, true);
 
-  // Pinning the last stop turns the bus route on, and a reroute follows it.
-  const busStop = cfg.terminals.find((t) => t.id === "el-nido-terminal");
-  busStop.lat = 11.19;
-  busStop.lng = 119.4;
+  // Losing a pin leaves the service undrawable, and it says which stop to pin.
+  const elNido = cfg.terminals.find((t) => t.id === "el-nido-terminal");
+  elNido.lat = null;
+  elNido.lng = null;
   const bus = m.routePoints(cfg, "bus-el-nido");
-  assert.equal(bus.drawable, true);
-  assert.equal(bus.onRoad, false, "a straight guide until a road line is imported");
-  assert.equal(m.routes(cfg).length, 3);
+  assert.equal(bus.drawable, false, "a road with one end missing is not a line");
+  assert.equal(bus.stops[1].pinned, false, "the sheet names the stop to pin");
+  assert.equal(m.routes(cfg).length, 2, "the jeepney and the shuttle still draw");
 
   // Bad geometry is dropped rather than drawn.
   const odd = m.normalizeConfig({
