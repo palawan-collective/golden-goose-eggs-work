@@ -1955,6 +1955,11 @@ async function initMap() {
   });
   // Keep the required provider credits, but remove Leaflet's own branding and
   // move the compact credits away from the bottom navigation.
+  // `map` is a top-level `let`, so it is a property of no object — not even
+  // `window`. Other modules (the Getting around route lines, the terminal
+  // pins) need it, and reaching for `window.map` silently found nothing.
+  // One accessor, defined the moment the map exists.
+  window.sanvicMap = () => map;
   map.attributionControl.setPrefix(false);
   map.attributionControl.setPosition("bottomright");
   const osmAttribution =

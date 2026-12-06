@@ -192,7 +192,16 @@
         return;
       }
       var gotoPin = event.target.closest("[data-sga-goto]");
-      if (gotoPin) showTerminalOnMap(gotoPin.getAttribute("data-sga-goto"));
+      if (gotoPin) {
+        showTerminalOnMap(gotoPin.getAttribute("data-sga-goto"));
+        return;
+      }
+      var routeBtn = event.target.closest("[data-sga-route]");
+      if (routeBtn) {
+        openRoute(routeBtn.getAttribute("data-sga-route"));
+        return;
+      }
+      if (event.target.closest("[data-sga-routes]")) openAllRoutes();
     });
   }
 
@@ -225,9 +234,9 @@
     if (!route) return "";
     if (route.drawable) {
       return (
-        '<div class="sga-route"><button type="button" class="sga-t-map" onclick="sanvicTransportMap.show(\'' +
+        '<div class="sga-route"><button type="button" class="sga-t-map" data-sga-route="' +
         esc(service.id) +
-        "')\">Route on map</button></div>"
+        '">Route on map</button></div>'
       );
     }
     var missing = route.stops.filter(function (stop) {
@@ -383,7 +392,7 @@
     }
     var showing = window.sanvicTransportMap && window.sanvicTransportMap.visible();
     tools.innerHTML =
-      '<button type="button" class="sga-t-map" onclick="sanvicTransportMap.toggle()">' +
+      '<button type="button" class="sga-t-map" data-sga-routes="1">' +
       (showing ? "Hide the route lines" : "Show the routes on the map") +
       "</button>";
   }
@@ -452,6 +461,39 @@
     stopTicker();
   }
 
+  // A button that closes the sheet and then finds no map has to say so. Silence
+  // is what made "Show on map" look broken.
+  function mapNotReady() {
+    var foot = el("sgaFoot");
+    if (foot) {
+      foot.textContent =
+        "The map is still loading. Open Explore, let the map appear, then tap again.";
+    }
+  }
+
+  function openRoute(serviceId) {
+    var routes = window.sanvicTransportMap;
+    if (!routes) {
+      mapNotReady();
+      return;
+    }
+    if (routes.show(serviceId) <= 0) mapNotReady();
+  }
+
+  function openAllRoutes() {
+    var routes = window.sanvicTransportMap;
+    if (!routes) {
+      mapNotReady();
+      return;
+    }
+    if (routes.visible()) {
+      routes.hide();
+      renderTools();
+      return;
+    }
+    if (routes.showAll() <= 0) mapNotReady();
+  }
+
   function showTerminalOnMap(id) {
     if (!cfg) return;
     var terminal = cfg.terminals.find(function (item) {
@@ -460,12 +502,17 @@
     if (!terminal || terminal.lat == null || terminal.lng == null) return;
     var lat = Number(terminal.lat);
     var lng = Number(terminal.lng);
+    var map = typeof window.sanvicMap === "function" ? window.sanvicMap() : window.map;
+    if (!map || typeof map.flyTo !== "function") {
+      mapNotReady();
+      return;
+    }
     close();
-    if (typeof dockNav === "function") dockNav("discover");
-    var map = window.map;
-    if (!map || typeof map.flyTo !== "function") return;
+    if (typeof window.closeAllPanels === "function") window.closeAllPanels();
+    if (typeof window.setActiveDock === "function") window.setActiveDock("map");
     window.setTimeout(function () {
       try {
+        if (typeof map.invalidateSize === "function") map.invalidateSize();
         map.flyTo([lat, lng], 14, { duration: 0.9 });
         if (window.L && typeof window.L.circleMarker === "function") {
           var pin = window.L.circleMarker([lat, lng], {
@@ -482,7 +529,7 @@
           }, 12000);
         }
       } catch (_) {}
-    }, 320);
+    }, 420);
   }
 
   /* ───────────────────────────── TODAY CARD ───────────────────────────── */

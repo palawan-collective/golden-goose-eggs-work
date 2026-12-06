@@ -243,8 +243,10 @@ test("the map, the sheet and the card ship together", () => {
   assert.ok(mapAt > -1, "transport-map.js must be in the loader");
   assert.ok(mapAt < sheetAt, "the map layer loads before the sheet that calls it");
   assert.ok(has(app, "window.sanvicTransportMap = {"), "the map layer exposes itself");
-  assert.ok(has(app, "sanvicTransportMap.show("), "a service card draws its own line");
-  assert.ok(has(app, "sanvicTransportMap.toggle()"), "the sheet can show every route");
+  assert.ok(has(app, "routes.show(serviceId)"), "a service card draws its own line");
+  assert.ok(has(app, "routes.showAll()"), "the sheet can show every route");
+  assert.ok(has(app, 'data-sga-route="'), "the card button carries the service id");
+  assert.ok(has(app, "The map is still loading"), "a dead button must say why");
   assert.ok(
     has(app, "Straight guide between stops, not the road"),
     "a line never pretends to be the road",
@@ -253,4 +255,16 @@ test("the map, the sheet and the card ship together", () => {
   assert.ok(has(app, "Leaving now"), "a departure about to leave says so");
   assert.ok(has(app, "Stops on the map route"), "the Backoffice picks the stops the line joins");
   assert.ok(has(app, "window.gtToggleStop = toggleStop"), "and that picker is wired");
+});
+
+test("buttons reach the real map, not window.map", () => {
+  const app = client();
+  // `map` is a top-level `let` in app-map-explore-today.js, so it is not a
+  // property of window. Reaching for window.map is how "Show on map" silently
+  // stopped working.
+  assert.ok(has(app, "window.sanvicMap = () => map"), "the map module publishes an accessor");
+  assert.ok(has(app, 'typeof window.sanvicMap === "function"'), "the sheet asks for it");
+  assert.ok(has(app, "function getMap()"), "the route layer resolves the map once");
+  assert.ok(has(app, "window.closeAllPanels()"), "the sheet stands on the bare map, not over it");
+  assert.ok(has(app, "map.invalidateSize()"), "the map is re-measured after the panels slide away");
 });
