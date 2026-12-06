@@ -69,8 +69,8 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 | Language             | Where it's used                                                         | Size                               |
 | -------------------- | ----------------------------------------------------------------------- | ---------------------------------- |
-| **JavaScript**       | `public/site/` — map, Explore, Pulse, Today, Backoffice, KMZ, transport | 18 app files; 22,176 lines         |
-| **HTML**             | `public/site/index.html` — every screen's markup + the design system    | 1 file, 2,681 lines                |
+| **JavaScript**       | `public/site/` — map, Explore, Pulse, Today, Backoffice, KMZ, transport | 20 app files; 22,641 lines         |
+| **HTML**             | `public/site/index.html` — every screen's markup + the design system    | 1 file, 2,682 lines                |
 | **CSS**              | inline `<style>` in `index.html`, `explore-ux.css`, `admin-ux.css`      | 3,953 lines in the two stylesheets |
 | **TypeScript / TSX** | React dev shell, Tala server, KMZ parser                                | 26 files, 2,294 lines              |
 | **SQL**              | schema, RLS policies, functions, seed data                              | 33 historical migrations           |
@@ -117,7 +117,7 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 - **npm**, Node 20+ (verified on 22.22.3)
 - **ESLint 9** + **Prettier 3**
-- **`node --test`** — 15 test files, 111 assertions, no framework
+- **`node --test`** — 15 test files, 115 assertions, no framework
 - **Vercel** — static `public/site` + one function; no framework, no build step
 
 ---
@@ -126,8 +126,8 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 ```
 golden-goose-eggs-work/
-├── public/site/                     # THE PRODUCT — static, 28,810 lines, no build
-│   ├── index.html      2,681 ln     # every screen's markup + the design system CSS
+├── public/site/                     # THE PRODUCT — static, 29,276 lines, no build
+│   ├── index.html      2,682 ln     # every screen's markup + the design system CSS
 │   ├── app-core.js       265 ln     # data, samples policy, live-data state
 │   ├── app-map-explore-today.js 4,080 ln  # identity, taxonomy + icons, map, Today, Explore, Pulse Now
 │   ├── app-pulse.js    2,928 ln     # Pulse: feed, tribes, events, Lounge
@@ -137,11 +137,12 @@ golden-goose-eggs-work/
 │   ├── app-pulse-admin-my-sanvic-hunt.js 1,528 ln # moderation, My Sanvic, the Hunt
 │   ├── admin-studio.js 3,325 ln     # Backoffice UI (overrides openAdminPanel)
 │   ├── admin-model.js    447 ln     # Backoffice rules (pure, unit-tested)
-│   ├── transport-model.js 450 ln    # timetable rules + sample data (pure, unit-tested)
+│   ├── transport-model.js 572 ln    # timetable rules, sample data, route geometry (pure, unit-tested)
+│   ├── transport-map.js  198 ln     # draws the route lines on the main map (Leaflet, one layer)
 │   ├── explore-model.js  258 ln     # Explore filtering/sorting (pure, unit-tested)
 │   ├── kmz-import.js     526 ln     # KMZ/KML upload + preview
 │   ├── welcome-page.js   161 ln     # editorial welcome after the splash (site_settings.welcome_page)
-│   ├── getting-around.js 1,099 ln   # Getting around sheet + its Backoffice tab (map picker)
+│   ├── getting-around.js 1,240 ln   # Getting around sheet, Today "Departing soon" + Backoffice tab
 │   ├── entry-flow.js     409 ln     # first-visit questions — ON, admin-editable
 │   ├── personalize.js    129 ln     # locale, units, preferences
 │   ├── pulse-demo-content.js 73 ln  # Pulse seed content
@@ -316,8 +317,10 @@ Working toward a public launch.
 - Interface and content work
 - **Getting around** — jeepney, bus and shuttle timetables ship with labelled
   sample times, reachable from Today and from a “Transportation” chip in
-  Explore; the Backoffice → Getting around tab edits terminals, services,
-  times and pins (no deploy)
+  Explore; each route draws a dashed line on the map between its pinned stops,
+  and the Today card counts down to the next departure. The Backoffice →
+  Getting around tab edits terminals, services, times, stops and pins (no
+  deploy)
 - First-visit onboarding is on and admin-editable (`enabled: true` in
   `public/site/entry-flow.js`; steps live in `site_settings.entry_flow_v2`)
 
@@ -329,7 +332,7 @@ Working toward a public launch.
 
 **Verified 2026-12-06**
 
-- `npm ci`, `npx tsc --noEmit`, `npm test` (111 assertions: 107 pass, 4 skipped)
+- `npm ci`, `npx tsc --noEmit`, `npm test` (115 assertions: 111 pass, 4 skipped)
   and `npm run build` all pass
 - `npm run lint` is **red**: 6,929 Prettier errors, mostly CRLF line endings
   committed in `app-map-explore-today.js`, `app-weather.js` and

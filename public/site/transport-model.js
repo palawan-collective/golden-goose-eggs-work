@@ -35,27 +35,39 @@
     verified_on: "2026-12-06",
     intro:
       "Jeepneys, buses and shuttles around San Vicente. These are sample times until each operator confirms the schedule.",
+    // Approximate pins: the centre of each barangay, taken from the PSA
+    // boundary file the map already ships (barangays.geojson.js). They are
+    // good enough to draw a sample route; an editor replaces them with the
+    // real terminal position in the Backoffice.
     terminals: [
       {
         id: "san-vicente-terminal",
         name: "San Vicente Van & Bus Terminal",
         note: "Puerto Princesa · Roxas · Taytay · El Nido",
-        lat: null,
-        lng: null,
+        lat: 10.49886,
+        lng: 119.28918,
         kind: "terminal",
       },
       {
         id: "port-barton-terminal",
         name: "Port Barton Terminal",
         note: "Village centre · shuttles and vans",
-        lat: null,
-        lng: null,
+        lat: 10.41373,
+        lng: 119.17033,
         kind: "terminal",
       },
       {
         id: "binga-lumambong",
         name: "Binga — Lumambong Beach",
         note: "West coast · jeepney terminus",
+        lat: 10.76556,
+        lng: 119.323,
+        kind: "stop",
+      },
+      {
+        id: "el-nido-terminal",
+        name: "El Nido Bus Terminal",
+        note: "Outside San Vicente · pin it to draw the bus route",
         lat: null,
         lng: null,
         kind: "stop",
@@ -71,6 +83,7 @@
         duration_text: "About 1 hour",
         runs_on: [0, 1, 2, 3, 4, 5, 6],
         status: "live",
+        stops: ["san-vicente-terminal", "binga-lumambong"],
         departures: [
           {
             id: "j1",
@@ -121,6 +134,7 @@
         duration_text: "About 3–4 hours",
         runs_on: [0, 1, 2, 3, 4, 5, 6],
         status: "planned",
+        stops: ["san-vicente-terminal", "el-nido-terminal"],
         departures: [
           {
             id: "b1",
@@ -147,6 +161,7 @@
         duration_text: "About 1–1.5 hours",
         runs_on: [0, 1, 2, 3, 4, 5, 6],
         status: "planned",
+        stops: ["port-barton-terminal", "san-vicente-terminal"],
         departures: [
           {
             id: "s1",
@@ -251,6 +266,22 @@
     return days.length ? days : [0, 1, 2, 3, 4, 5, 6];
   }
 
+  // Terminal ids in the order the route visits them. Free text in the sheet
+  // still comes from the departures; this list exists so the map knows which
+  // pins to join, and so an editor can reroute without touching the code.
+  function normalizeStops(raw) {
+    if (!Array.isArray(raw)) return [];
+    const seen = {};
+    const stops = [];
+    raw.forEach(function (value) {
+      const id = text(value, 60);
+      if (!id || seen[id] || stops.length >= 12) return;
+      seen[id] = true;
+      stops.push(id);
+    });
+    return stops;
+  }
+
   function normalizeService(raw, index) {
     const source = isObject(raw) ? raw : {};
     const mode = Object.prototype.hasOwnProperty.call(MODES, source.mode) ? source.mode : "van";
@@ -270,6 +301,7 @@
       fare_text: text(source.fare_text, 60),
       duration_text: text(source.duration_text, 60),
       runs_on: normalizeDays(source.runs_on),
+      stops: normalizeStops(source.stops),
       status: source.status === "planned" ? "planned" : "live",
       departures: departures,
       contact: text(source.contact, 120),
@@ -424,6 +456,92 @@
     return { next: next, liveCount: liveCount, plannedCount: plannedCount };
   }
 
+  /**
+   * The line the map draws for one service: its stops in order, with the ones
+   * that carry a pin. A line needs two pinned stops — until then `drawable`
+   * is false and the sheet asks for a pin instead of inventing a path.
+   */
+  function routePoints(config, serviceId) {
+    const services = isObject(config) && Array.isArray(config.services) ? config.services : [];
+    const service = services.find(function (item) {
+      return item && item.id === serviceId;
+    });
+    if (!service) return null;
+    const terminals = isObject(config) && Array.isArray(config.terminals) ? config.terminals : [];
+    const byId = {};
+    terminals.forEach(function (terminal) {
+      if (terminal && terminal.id) byId[terminal.id] = terminal;
+    });
+    const stops = normalizeStops(service.stops)
+      .map(function (id) {
+        return byId[id];
+      })
+      .filter(Boolean)
+      .map(function (terminal) {
+        const pinned = terminal.lat !== null && terminal.lng !== null;
+        return {
+          id: terminal.id,
+          name: terminal.name,
+          pinned: pinned,
+          lat: pinned ? Number(terminal.lat) : null,
+          lng: pinned ? Number(terminal.lng) : null,
+        };
+      });
+    const points = stops
+      .filter(function (stop) {
+        return stop.pinned;
+      })
+      .map(function (stop) {
+        return { id: stop.id, name: stop.name, lat: stop.lat, lng: stop.lng };
+      });
+    return {
+      serviceId: service.id,
+      name: service.name,
+      mode: service.mode,
+      status: service.status,
+      stops: stops,
+      points: points,
+      drawable: points.length >= 2,
+    };
+  }
+
+  // Every service that can be drawn, in sheet order.
+  function routes(config) {
+    const services = isObject(config) && Array.isArray(config.services) ? config.services : [];
+    return services
+      .map(function (service) {
+        return service && service.id ? routePoints(config, service.id) : null;
+      })
+      .filter(function (route) {
+        return !!route && route.drawable;
+      });
+  }
+
+  // The next departures across every running service, soonest first. The Today
+  // card is built from this; planned services stay out of it on purpose.
+  function upcoming(config, options) {
+    const opts = isObject(options) ? options : {};
+    const limit = Number.isInteger(opts.limit) && opts.limit > 0 ? opts.limit : 2;
+    const services = isObject(config) && Array.isArray(config.services) ? config.services : [];
+    const rows = [];
+    services.forEach(function (service) {
+      if (!service || service.status === "planned") return;
+      nextDepartures(config, service.id, { now: opts.now, count: limit }).forEach(function (item) {
+        rows.push(
+          Object.assign({}, item, {
+            serviceId: service.id,
+            serviceName: service.name,
+            mode: service.mode,
+          }),
+        );
+      });
+    });
+    rows.sort(function (a, b) {
+      return a.waitMinutes - b.waitMinutes || String(a.time).localeCompare(String(b.time));
+    });
+    return rows.slice(0, limit);
+  }
+
   const api = {
     VERSION,
     DAY_NAMES,
@@ -441,6 +559,10 @@
     clock,
     nextDepartures,
     directions,
+    routePoints,
+    routes,
+    upcoming,
+    waitLabel,
     summary,
     clone,
   };

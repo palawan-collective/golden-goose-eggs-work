@@ -17,7 +17,7 @@ const manila = (iso) => new Date(iso);
 test("the bundled timetable carries the three San Vicente services", () => {
   const m = model();
   const cfg = m.normalizeConfig(null);
-  assert.equal(cfg.terminals.length, 3);
+  assert.equal(cfg.terminals.length, 4);
   assert.equal(cfg.services.length, 3);
   const names = cfg.services.map((s) => s.name).join(" | ");
   assert.match(names, /Binga/);
@@ -43,7 +43,7 @@ test("a corrupt saved row cannot empty the sheet on its own", () => {
   const m = model();
   // Not an object at all: the bundled sample is the only safe answer.
   assert.equal(m.normalizeConfig("nope").services.length, 3);
-  assert.equal(m.normalizeConfig(null).terminals.length, 3);
+  assert.equal(m.normalizeConfig(null).terminals.length, 4);
   // A real object is respected, including deliberate empty lists.
   const emptied = m.normalizeConfig({ terminals: [], services: [] });
   assert.equal(emptied.terminals.length, 0);
@@ -174,4 +174,83 @@ test("the card, the sheet and the Backoffice editor are wired together", () => {
   // The sheet must never present sample times as confirmed ones.
   assert.ok(has(app, "Sample timetable."));
   assert.ok(has(app, "Replace or reroute it in the Backoffice"));
+});
+
+test("a route line needs two pinned stops, and says so when it has one", () => {
+  const m = model();
+  const cfg = m.normalizeConfig(null);
+
+  const jeepney = m.routePoints(cfg, "jeepney-binga");
+  assert.equal(jeepney.drawable, true);
+  assert.equal(jeepney.points.length, 2);
+  // Poblacion out to Binga, both inside San Vicente.
+  const [poblacion, binga] = jeepney.points;
+  assert.ok(poblacion.lat > 10.4 && poblacion.lat < 10.6, "Poblacion sits mid-municipality");
+  assert.ok(binga.lat > poblacion.lat, "Binga is north of Poblacion");
+  assert.ok(poblacion.lng > 119 && poblacion.lng < 119.4);
+
+  // The bus runs to El Nido, which has no pin yet: no line, and a named reason.
+  const bus = m.routePoints(cfg, "bus-el-nido");
+  assert.equal(bus.drawable, false);
+  assert.equal(bus.stops.length, 2);
+  assert.equal(bus.stops[1].pinned, false, "the sheet names the stop to pin");
+  assert.equal(m.routes(cfg).length, 2, "the shuttle and the jeepney can draw");
+});
+
+test("pinning the last stop turns the route on, and a reroute follows the pin", () => {
+  const m = model();
+  const cfg = m.normalizeConfig(null);
+  const busTerminal = cfg.terminals.find((t) => t.id === "el-nido-terminal");
+  busTerminal.lat = 11.19;
+  busTerminal.lng = 119.4;
+  const bus = m.routePoints(cfg, "bus-el-nido");
+  assert.equal(bus.drawable, true);
+  assert.equal(bus.points.length, 2);
+  assert.equal(m.routes(cfg).length, 3);
+
+  // A stop that is not listed, or not known, cannot sneak onto the line.
+  const odd = m.normalizeConfig({
+    terminals: [{ id: "a", name: "A", lat: 10.5, lng: 119.2 }],
+    services: [{ id: "s", name: "S", stops: ["a", "ghost"] }],
+  });
+  const route = m.routePoints(odd, "s");
+  assert.equal(route.stops.length, 1, "unknown ids are dropped");
+  assert.equal(route.drawable, false, "one stop is not a line");
+});
+
+test("the Today board lists the next two departures, soonest first", () => {
+  const m = model();
+  const cfg = m.normalizeConfig(null);
+  // 07:05 in Manila on a Sunday: the 07:00 has gone, 08:30 is next.
+  const rows = m.upcoming(cfg, { now: manila("2026-12-05T23:05:00Z"), limit: 2 });
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].time, "08:30");
+  assert.equal(rows[0].waitMinutes, 85);
+  assert.equal(rows[1].time, "12:00");
+  assert.equal(rows[0].serviceId, "jeepney-binga");
+  // Nothing planned reaches the board.
+  assert.equal(
+    rows.some((row) => row.serviceId !== "jeepney-binga"),
+    false,
+  );
+});
+
+test("the map, the sheet and the card ship together", () => {
+  const app = client();
+  const html = read("index.html");
+  const mapAt = html.indexOf("'transport-map.js'");
+  const sheetAt = html.indexOf("'getting-around.js'");
+  assert.ok(mapAt > -1, "transport-map.js must be in the loader");
+  assert.ok(mapAt < sheetAt, "the map layer loads before the sheet that calls it");
+  assert.ok(has(app, "window.sanvicTransportMap = {"), "the map layer exposes itself");
+  assert.ok(has(app, "sanvicTransportMap.show("), "a service card draws its own line");
+  assert.ok(has(app, "sanvicTransportMap.toggle()"), "the sheet can show every route");
+  assert.ok(
+    has(app, "Straight guide between stops, not the road"),
+    "a line never pretends to be the road",
+  );
+  assert.ok(has(app, "Departing soon"), "the Today card leads with the next departure");
+  assert.ok(has(app, "Leaving now"), "a departure about to leave says so");
+  assert.ok(has(app, "Stops on the map route"), "the Backoffice picks the stops the line joins");
+  assert.ok(has(app, "window.gtToggleStop = toggleStop"), "and that picker is wired");
 });

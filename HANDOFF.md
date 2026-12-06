@@ -17,7 +17,7 @@ data"):
 | `npm ci`              | 348 packages                                                  |
 | `npm run lint`        | ✗ 6,929 Prettier errors (CRLF in two app scripts + one test), 2 `react-refresh` warnings |
 | `npx tsc --noEmit`    | clean                                                         |
-| `npm test`            | 111 assertions: 107 pass, 4 skipped (no DOMParser), 0 fail    |
+| `npm test`            | 115 assertions: 111 pass, 4 skipped (no DOMParser), 0 fail    |
 | `npm run build`       | succeeds (Nitro → `.output/`)                                 |
 | `npx prettier --check .` | ✗ 13 files (same line-ending drift)                        |
 
@@ -33,7 +33,7 @@ with the publishable key, and the Backoffice works without a login.
 
 | | Surface | Status | What it is |
 |---|---|---|---|
-| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 28,810 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
+| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 29,276 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
 | **`src/`** | React 19 + TanStack Start shell. | **Development only** under the current `vercel.json`. | `/` redirect into the static client, the shadcn scaffolding, the Tala dev endpoint. |
 
 If a task is about what a visitor sees, the answer is in `public/site/`.
@@ -66,9 +66,16 @@ passcode page any more.
   (opened from a Today card and from an Explore “Transportation” chip) and the jeepney (Poblacion ↔ Binga), bus (El Nido ↔ San Vicente) and shuttle
   (Port Barton → San Vicente) timetables. All times are **sample data**,
   labelled as such, and edited in the new Backoffice → Getting around tab
-  (terminals with a map picker, services, days, departures, fares). Data is one
-  `site_settings` row, `getting_around`; rules and tests live in
-  `transport-model.js` + `tests/getting-around.test.cjs`.
+  (terminals with a map picker, services, days, departures, fares).
+- **2026-12-06:** **route lines + “Departing soon”** — each service draws a
+  dashed line on the main map between the stops ticked in the Backoffice
+  (straight guide, not the road; popups say so), and the Today card lists the
+  next two departures with a countdown (“Leaving now”, “Leaves in 7 min”).
+  Sample stops sit on barangay centres from `barangays.geojson.js` until an
+  editor pins the real terminals; a service with an unpinned stop draws
+  nothing and names the stop to pin. Data is one `site_settings` row,
+  `getting_around`; rules and tests live in `transport-model.js`,
+  `transport-map.js` and `tests/getting-around.test.cjs`.
 - **2026-11-24:** live Today snapshot (Open-Meteo weather, sea state, sunset,
   moon phase, 10-minute cache), the Pulse Now map layer (next 4 h of tribes and
   events, driven by the new `lat`/`lng`/`starts_at` columns) and an
