@@ -287,7 +287,7 @@
       "</div>" +
       '<div class="sga-chips">' +
       (planned
-        ? '<span class="sga-chip sga-chip-planned">Being confirmed</span>'
+        ? '<span class="sga-chip sga-chip-planned">Times being confirmed</span>'
         : '<span class="sga-chip">Running</span>') +
       (cfg.mock || planned ? '<span class="sga-chip sga-chip-sample">Sample times</span>' : "") +
       (shape && shape.onRoad
