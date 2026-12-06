@@ -137,6 +137,19 @@
     document.head.appendChild(style);
   }
 
+  // The Explore ribbon carries a "Transportation" doorway chip from first
+  // paint, so its style must exist before the sheet is ever opened.
+  function mountChipStyle() {
+    if (el("sanvicGettingAroundChipCss")) return;
+    var style = document.createElement("style");
+    style.id = "sanvicGettingAroundChipCss";
+    style.textContent =
+      ".es-chip-door{display:inline-flex;align-items:center;gap:6px;border-color:rgba(94,234,212,.34);background:rgba(255,255,255,.045);color:#d8f7f2;font-weight:600}" +
+      ".es-chip-door svg{width:14px;height:14px;flex-shrink:0;color:#5eead4}";
+    document.head.appendChild(style);
+  }
+  mountChipStyle();
+
   /* ────────────────────────────── SHEET ────────────────────────────── */
 
   function mountSheet() {

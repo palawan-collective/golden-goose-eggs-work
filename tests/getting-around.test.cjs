@@ -153,6 +153,18 @@ test("the page loads the model before the sheet, and the sheet before the app bo
   assert.ok(html.includes('data-tab="transport"'), "the Backoffice needs its own tab");
 });
 
+test("Explore offers Transportation as a doorway, not an empty filter", () => {
+  const app = client();
+  assert.ok(has(app, 'class="es-chip es-chip-door"'), "the chip must be rendered by Explore");
+  assert.ok(has(app, "sanvicGettingAround.open()"), "the chip must open the sheet");
+  assert.ok(has(app, "hasTransportCategory"), "it must step aside if real transport places exist");
+  assert.ok(
+    app.includes('bus: \'<path d="M8 6v6"'),
+    "the bus glyph is registered, not a pin fallback",
+  );
+  assert.ok(has(app, ".es-chip-door"), "the chip style ships with the sheet module");
+});
+
 test("the card, the sheet and the Backoffice editor are wired together", () => {
   const app = client();
   assert.ok(has(app, "window.sanvicGettingAroundCard = todayCardHtml"));

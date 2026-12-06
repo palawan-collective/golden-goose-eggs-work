@@ -23,7 +23,7 @@ One repository, **two surfaces**, and only one of them is in the deploy.
 
 | Surface                                               | Path           | Status                                                                                                        |
 | ----------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------- |
-| **The product** — vanilla-JS single page              | `public/site/` | Live. All real work happens here. 28,785 lines, no build step.                                                |
+| **The product** — vanilla-JS single page              | `public/site/` | Live. All real work happens here. 28,810 lines, no build step.                                                |
 | **React/TanStack shell** (SSR, `/`, `/api/tala-chat`) | `src/`         | Development only under the current `vercel.json`. Not built, not served in production. Used by `npm run dev`. |
 
 The product is **static files with no build step**. The app scripts and
@@ -104,13 +104,13 @@ index.html
 │    4. transport-model.js       pure timetable rules + sample data (450 ln)
 │    5. app-core.js              data, samples policy, live-data state (265 ln)
 │    6. app-map-explore-today.js identity, taxonomy + icons, map, Today,
-│                                Explore, Pulse Now layer (4,068 ln)
+│                                Explore, Pulse Now layer (4,080 ln)
 │    7. app-pulse.js             feed, tribes, events, Lounge (2,928 ln)
 │    8. app-weather.js           hero + Today live snapshot, then boot on `load` (1,858 ln)
 │    9. app-backoffice.js        the in-app Backoffice panel (1,411 ln)
 │   10. app-place-details.js     the place sheet + Backoffice editors (3,201 ln)
 │   11. welcome-page.js          editorial welcome after the logo intro (161 ln)
-│   12. getting-around.js        Getting around sheet + Backoffice tab (1,086 ln)
+│   12. getting-around.js        Getting around sheet + Backoffice tab (1,099 ln)
 │   13. app-pulse-admin-my-sanvic-hunt.js  moderation, My Sanvic, the Hunt (1,528 ln)
 │   14. admin-studio.js          Backoffice UI, overrides window.openAdminPanel (3,325 ln)
 │   15. kmz-import.js            KMZ upload UI (526 ln)
@@ -152,10 +152,10 @@ Three files that were present but never loaded have been removed:
 
 ```
 golden-goose-eggs-work/
-├── public/site/                    # ★ THE PRODUCT — static, no build step, 28,785 lines
+├── public/site/                    # ★ THE PRODUCT — static, no build step, 28,810 lines
 │   ├── index.html        2,681 ln  # every screen's markup + the design system CSS
 │   ├── app-core.js         265 ln  # data, samples policy, live-data state
-│   ├── app-map-explore-today.js 4,068 ln # identity, taxonomy + icons, map, Today, Explore, Pulse Now
+│   ├── app-map-explore-today.js 4,080 ln # identity, taxonomy + icons, map, Today, Explore, Pulse Now
 │   ├── app-pulse.js      2,928 ln  # Pulse: feed, tribes, events, Lounge
 │   ├── app-weather.js    1,858 ln  # hero weather + Today live snapshot (sea, sunset, moon), boot on `load`
 │   ├── app-backoffice.js 1,411 ln  # the in-app Backoffice panel
@@ -166,7 +166,7 @@ golden-goose-eggs-work/
 │   ├── transport-model.js  450 ln  # timetable rules + sample data (unit-tested, pure)
 │   ├── kmz-import.js       526 ln  # KMZ/KML upload + preview (points only, folder→category/barangay, in-file dups)
 │   ├── welcome-page.js     161 ln  # editorial welcome after the splash; config in site_settings.welcome_page
-│   ├── getting-around.js 1,086 ln  # Getting around sheet + its Backoffice tab (map picker)
+│   ├── getting-around.js 1,099 ln  # Getting around sheet + its Backoffice tab (map picker)
 │   ├── entry-flow.js       409 ln  # first-visit onboarding (native dialog, admin-editable) — ON
 │   ├── personalize.js      129 ln  # locale, units, preferences
 │   ├── explore-model.js    258 ln  # Explore filtering/sorting (unit-tested, pure)
@@ -236,10 +236,10 @@ golden-goose-eggs-work/
 └── README.md · AGENTS.md · HANDOFF.md · THIRD-PARTY-NOTICES.md
 ```
 
-Totals: **28,785 lines** in `public/site` (22,151 JS + 3,953 CSS + 2,681 HTML;
+Totals: **28,810 lines** in `public/site` (22,176 JS + 3,953 CSS + 2,681 HTML;
 `barangays.geojson.js` is minified and excluded), **26 TypeScript files**
 (2,294 lines) in `src`, **381 lines** of Tala server code, **33 migrations**,
-**15 test files** (2,648 lines including support).
+**15 test files** (2,660 lines including support).
 
 ---
 
@@ -274,7 +274,9 @@ Three features landed on 2026-11-24; they are why several files grew sharply.
 Added **2026-12-06**:
 
 4. **Getting around is a sheet, not a page.** `getting-around.js` opens from a
-   card at the top of Today, and is edited in its own Backoffice tab
+   card at the top of Today and a “Transportation” chip in the Explore ribbon
+   (a doorway, not a filter — it steps aside if a real transport category ever
+   gains places). It is edited in its own Backoffice tab
    (Backoffice → Getting around). One `site_settings` row, key `getting_around`,
    holds terminals and services; `transport-model.js` owns the rules (Manila
    clock, next departure, day filtering, sample data). The three services —
@@ -337,7 +339,7 @@ Clearing browser data resets that person. There is nothing to recover, by design
 | Place detail sheet              | `.dest-sheet`                                                                              | `app-place-details.js`, `openDestSheet`                                                                                                                                                                                                |
 | Explore list + filters          | `#exploreSheet` (search + barangay row hidden unless `site_settings.explore_filters=true`) | `explore-model.js` (pure) + `app-map-explore-today.js`                                                                                                                                                                                 |
 | Today                           | `#todayPage` (scrolls) `#todayScroll` (cards)                                              | `app-map-explore-today.js`, `openTodaySheet`, `refreshTodayPicks`; live weather/sea/sunset/moon from `app-weather.js`                                                                                                                  |
-| Getting around (sheet)          | Overlay `#sanvicGettingAround` (injected)                                                  | `getting-around.js` sheet + `transport-model.js`; data in `site_settings.getting_around`; edited in Backoffice → Getting around                                                                                                        |
+| Getting around (sheet)          | Overlay `#sanvicGettingAround` (injected)                                                  | `getting-around.js` sheet + `transport-model.js`; Today card and Explore “Transportation” chip; data in `site_settings.getting_around`; edited in Backoffice → Getting around                                                          |
 | Pulse Now (map layer)           | Marker chips on `#map`                                                                     | `app-map-explore-today.js`, `refreshLivePulseNow`, `setPulseNowMapOpen` — next 4 h, 2 min refresh, map tab only                                                                                                                        |
 | Tribes / Events / Lounge / Feed | `#pv2Scroll` (whole page scrolls, like The Hunt)                                           | `app-pulse.js` (feed, tribes, events, Lounge)                                                                                                                                                                                          |
 | The Hunt (riddles)              | Hunt pane                                                                                  | `app-pulse-admin-my-sanvic-hunt.js`: whole photo in the card, tap → `openRiddleView` (full photo, verse, Prev/Next + swipe), 200 m GPS unlock; edited in Backoffice → The Hunt → Riddles (`adminEditRiddle` in `app-place-details.js`) |
@@ -452,7 +454,7 @@ Skip, for now: `src/`, the shadcn primitives, the AST-ish checks in
 - **Formatting has drifted and `npm run lint` is red.** Two app scripts
   (`app-map-explore-today.js`, `app-weather.js`) and `tests/map-now-layer.test.cjs`
   are committed with CRLF endings — one "Delete `␍`" error per line, which alone
-  accounts for 6,595 of the 6,917 `prettier/prettier` errors. `explore-ux.css` and
+  accounts for 6,607 of the 6,929 `prettier/prettier` errors. `explore-ux.css` and
   `index.html` carry CRLF too (Prettier checks but ESLint ignores them). The
   remaining ~322 errors are ordinary formatting diffs in `scripts/*.mjs`,
   `app-place-details.js` (56), `welcome-page.js` (13) and four test files. Add the
@@ -487,9 +489,9 @@ Run from a clean checkout on 2026-12-06 (Node 22.22.3 / npm 10.9.8):
 
 ```bash
 npm ci                    # 348 packages, ~9 s
-npm run lint              # ✗ 6,917 prettier errors (CRLF drift, see §9) + 2 warnings
+npm run lint              # ✗ 6,929 prettier errors (CRLF drift, see §9) + 2 warnings
 npx tsc --noEmit          # ✓ clean
-npm test                  # ✓ 110 assertions: 106 pass, 4 skipped, 0 fail (~3.5 s)
+npm test                  # ✓ 111 assertions: 107 pass, 4 skipped, 0 fail (~3.5 s)
 npm run build             # ✓ Nitro → .output/ (Cloudflare-compatible), ~0.5 s
 npx prettier --check .    # ✗ 13 files (same CRLF drift)
 npm run dev               # ✓ Vite 8 dev server; 8080 (or the next free port)
