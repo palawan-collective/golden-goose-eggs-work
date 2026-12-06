@@ -176,46 +176,74 @@ test("the card, the sheet and the Backoffice editor are wired together", () => {
   assert.ok(has(app, "Replace or reroute it in the Backoffice"));
 });
 
-test("a route line needs two pinned stops, and says so when it has one", () => {
+test("each sample route carries a real road line, not a straight hop", () => {
   const m = model();
   const cfg = m.normalizeConfig(null);
 
   const jeepney = m.routePoints(cfg, "jeepney-binga");
   assert.equal(jeepney.drawable, true);
-  assert.equal(jeepney.points.length, 2);
-  // Poblacion out to Binga, both inside San Vicente.
-  const [poblacion, binga] = jeepney.points;
-  assert.ok(poblacion.lat > 10.4 && poblacion.lat < 10.6, "Poblacion sits mid-municipality");
-  assert.ok(binga.lat > poblacion.lat, "Binga is north of Poblacion");
-  assert.ok(poblacion.lng > 119 && poblacion.lng < 119.4);
+  assert.equal(jeepney.pins.length, 2);
+  assert.equal(jeepney.onRoad, true, "the shipped line follows the road");
+  assert.ok(jeepney.points.length > 10, "a road is more than two points");
+  // It starts at the terminal and lands within walking distance of the beach.
+  assert.ok(m.metersBetween(jeepney.points[0], jeepney.pins[0]) < 60);
+  assert.ok(m.metersBetween(jeepney.points[jeepney.points.length - 1], jeepney.pins[1]) < 500);
+
+  const shuttle = m.routePoints(cfg, "shuttle-port-barton");
+  assert.equal(shuttle.onRoad, true);
+  assert.ok(shuttle.points.length > 10);
 
   // The bus runs to El Nido, which has no pin yet: no line, and a named reason.
   const bus = m.routePoints(cfg, "bus-el-nido");
   assert.equal(bus.drawable, false);
-  assert.equal(bus.stops.length, 2);
+  assert.equal(bus.pins.length, 1);
   assert.equal(bus.stops[1].pinned, false, "the sheet names the stop to pin");
   assert.equal(m.routes(cfg).length, 2, "the shuttle and the jeepney can draw");
 });
 
-test("pinning the last stop turns the route on, and a reroute follows the pin", () => {
+test("a moved pin falls back to a straight guide instead of a stale road", () => {
   const m = model();
   const cfg = m.normalizeConfig(null);
-  const busTerminal = cfg.terminals.find((t) => t.id === "el-nido-terminal");
-  busTerminal.lat = 11.19;
-  busTerminal.lng = 119.4;
+  const binga = cfg.terminals.find((t) => t.id === "binga-lumambong");
+  binga.lat = 10.55; // nowhere near Lumambong
+  binga.lng = 119.2;
+  const route = m.routePoints(cfg, "jeepney-binga");
+  assert.equal(route.onRoad, false, "the saved road no longer matches the stops");
+  assert.equal(route.points.length, 2, "so it draws the honest straight guide");
+  assert.equal(route.drawable, true);
+
+  // Pinning the last stop turns the bus route on, and a reroute follows it.
+  const busStop = cfg.terminals.find((t) => t.id === "el-nido-terminal");
+  busStop.lat = 11.19;
+  busStop.lng = 119.4;
   const bus = m.routePoints(cfg, "bus-el-nido");
   assert.equal(bus.drawable, true);
-  assert.equal(bus.points.length, 2);
+  assert.equal(bus.onRoad, false, "a straight guide until a road line is imported");
   assert.equal(m.routes(cfg).length, 3);
 
-  // A stop that is not listed, or not known, cannot sneak onto the line.
+  // Bad geometry is dropped rather than drawn.
   const odd = m.normalizeConfig({
-    terminals: [{ id: "a", name: "A", lat: 10.5, lng: 119.2 }],
-    services: [{ id: "s", name: "S", stops: ["a", "ghost"] }],
+    terminals: [
+      { id: "a", name: "A", lat: 10.5, lng: 119.2 },
+      { id: "b", name: "B", lat: 10.6, lng: 119.3 },
+    ],
+    services: [
+      {
+        id: "s",
+        name: "S",
+        stops: ["a", "b", "ghost"],
+        path: [
+          [10.5, 119.2],
+          [999, 119.2],
+          [10.6, 119.3],
+        ],
+      },
+    ],
   });
-  const route = m.routePoints(odd, "s");
-  assert.equal(route.stops.length, 1, "unknown ids are dropped");
-  assert.equal(route.drawable, false, "one stop is not a line");
+  const clean = m.routePoints(odd, "s");
+  assert.equal(clean.stops.length, 2, "unknown ids are dropped");
+  assert.equal(clean.points.length, 2, "the impossible point is dropped");
+  assert.equal(clean.onRoad, true, "what is left still matches both pins");
 });
 
 test("the Today board lists the next two departures, soonest first", () => {

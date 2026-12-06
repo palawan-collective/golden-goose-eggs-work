@@ -1,5 +1,17 @@
 # Third-party notices
 
+## Map data and road geometry
+
+San Vicente map tiles and the road shape of the jeepney and shuttle lines come
+from [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors,
+available under the Open Data Commons Open Database License (ODbL) 1.0. The
+route shapes were computed once with the OSRM demo server
+(`router.project-osrm.org`) and are stored in `public/site/transport-model.js`
+as data, not fetched at runtime. The map keeps the required
+"© OpenStreetMap contributors" credit, and the Getting around sheet footers
+say where the road lines come from. Anybody re-publishing this data must keep
+the same attribution.
+
 ## Lucide icons
 
 The inline icon set in `public/site/app-map-explore-today.js` (`LUCIDE_ICONS`, `EXTRA_ICONS` and

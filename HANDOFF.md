@@ -33,7 +33,7 @@ with the publishable key, and the Backoffice works without a login.
 
 | | Surface | Status | What it is |
 |---|---|---|---|
-| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 29,364 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
+| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 29,544 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
 | **`src/`** | React 19 + TanStack Start shell. | **Development only** under the current `vercel.json`. | `/` redirect into the static client, the shadcn scaffolding, the Tala dev endpoint. |
 
 If a task is about what a visitor sees, the answer is in `public/site/`.
@@ -76,6 +76,18 @@ passcode page any more.
   nothing and names the stop to pin. Data is one `site_settings` row,
   `getting_around`; rules and tests live in `transport-model.js`,
   `transport-map.js` and `tests/getting-around.test.cjs`.
+- **2026-12-06 (data):** the sample pins are now the **real** places the
+  operator sent — San Vicente Van Terminal (G7H3+JHW, Poblacion, 10.528946,
+  119.253865), Port Barton Bus Terminal (C55H+J5V, 10.409113, 119.177922) and
+  the Binga drop-off at Lumambong Beach (10.767598, 119.319771). The jeepney
+  and shuttle carry a **road line** computed from OpenStreetMap with OSRM
+  (37.4 km Poblacion→Binga, 28.0 km Port Barton→Poblacion), stored as
+  `service.path`. Route lines are solid on a road, dotted while unconfirmed,
+  and dashed only when the app must fall back to a straight guide because a
+  pin moved more than 500 m off the saved shape. El Nido still has no pin, so
+  the bus route draws nothing and says which stop to pin.
+  `gtClearPath` drops a road line from the Backoffice; JSON import replaces it.
+  Attribution: © OpenStreetMap contributors (see THIRD-PARTY-NOTICES.md).
 - **2026-12-06 (fix):** "Show on map" and "Route on map" did nothing because
   they read `window.map`, and `map` in `app-map-explore-today.js` is a
   top-level `let` — a global binding, never a window property. The map module

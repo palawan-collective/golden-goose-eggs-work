@@ -35,33 +35,33 @@
     verified_on: "2026-12-06",
     intro:
       "Jeepneys, buses and shuttles around San Vicente. These are sample times until each operator confirms the schedule.",
-    // Approximate pins: the centre of each barangay, taken from the PSA
-    // boundary file the map already ships (barangays.geojson.js). They are
-    // good enough to draw a sample route; an editor replaces them with the
-    // real terminal position in the Backoffice.
+    // Real pins, taken from the Google Maps places the operator gave us:
+    // San Vicente Van Terminal (G7H3+JHW, Poblacion), Port Barton Bus Terminal
+    // (C55H+J5V) and the Binga drop-off at Lumambong Beach (10.767598,
+    // 119.319771). El Nido has no pin yet, so its bus route stays unlined.
     terminals: [
       {
         id: "san-vicente-terminal",
         name: "San Vicente Van & Bus Terminal",
-        note: "Puerto Princesa · Roxas · Taytay · El Nido",
-        lat: 10.49886,
-        lng: 119.28918,
+        note: "Poblacion · Puerto Princesa, Roxas, Taytay, El Nido",
+        lat: 10.528946,
+        lng: 119.253865,
         kind: "terminal",
       },
       {
         id: "port-barton-terminal",
         name: "Port Barton Terminal",
-        note: "Village centre · shuttles and vans",
-        lat: 10.41373,
-        lng: 119.17033,
+        note: "Purok Maunlad · San Jose Road · shuttles and vans",
+        lat: 10.409113,
+        lng: 119.177922,
         kind: "terminal",
       },
       {
         id: "binga-lumambong",
         name: "Binga — Lumambong Beach",
-        note: "West coast · jeepney terminus",
-        lat: 10.76556,
-        lng: 119.323,
+        note: "Lumambong Beach · jeepney drop-off and pickup",
+        lat: 10.767598,
+        lng: 119.319771,
         kind: "stop",
       },
       {
@@ -84,6 +84,35 @@
         runs_on: [0, 1, 2, 3, 4, 5, 6],
         status: "live",
         stops: ["san-vicente-terminal", "binga-lumambong"],
+        // Road line from OpenStreetMap routing (OSRM), Poblacion → Lumambong.
+        // It is data, not code: replace it in the Backoffice or re-import JSON.
+        path: [
+          [10.528925, 119.253877],
+          [10.54066, 119.279914],
+          [10.544354, 119.279049],
+          [10.547679, 119.286017],
+          [10.571651, 119.308785],
+          [10.574939, 119.314913],
+          [10.582043, 119.318198],
+          [10.582659, 119.321472],
+          [10.590941, 119.321586],
+          [10.598281, 119.331247],
+          [10.602578, 119.330088],
+          [10.603734, 119.326262],
+          [10.611714, 119.329194],
+          [10.616488, 119.322276],
+          [10.63714, 119.333068],
+          [10.643925, 119.329218],
+          [10.653358, 119.333954],
+          [10.658043, 119.330149],
+          [10.679757, 119.339492],
+          [10.701926, 119.344921],
+          [10.73588, 119.345087],
+          [10.737522, 119.35023],
+          [10.748029, 119.32924],
+          [10.765839, 119.325267],
+          [10.769573, 119.320978],
+        ],
         departures: [
           {
             id: "j1",
@@ -162,6 +191,59 @@
         runs_on: [0, 1, 2, 3, 4, 5, 6],
         status: "planned",
         stops: ["port-barton-terminal", "san-vicente-terminal"],
+        // Road line from OpenStreetMap routing (OSRM), Port Barton → Poblacion.
+        path: [
+          [10.409115, 119.177806],
+          [10.410232, 119.176953],
+          [10.413779, 119.179556],
+          [10.41338, 119.181245],
+          [10.421175, 119.180589],
+          [10.42493, 119.183786],
+          [10.426753, 119.189701],
+          [10.425032, 119.191146],
+          [10.425126, 119.193329],
+          [10.421073, 119.194409],
+          [10.422524, 119.198109],
+          [10.431783, 119.199493],
+          [10.434016, 119.196309],
+          [10.433024, 119.193874],
+          [10.436623, 119.192086],
+          [10.437666, 119.189636],
+          [10.44423, 119.191135],
+          [10.443573, 119.193184],
+          [10.446451, 119.192488],
+          [10.447672, 119.195036],
+          [10.449261, 119.194043],
+          [10.450411, 119.1958],
+          [10.454038, 119.197019],
+          [10.454736, 119.207611],
+          [10.459558, 119.214985],
+          [10.465811, 119.219504],
+          [10.468988, 119.224055],
+          [10.475564, 119.227753],
+          [10.476277, 119.230243],
+          [10.47768, 119.228435],
+          [10.480289, 119.230797],
+          [10.483363, 119.230042],
+          [10.48521, 119.231756],
+          [10.484659, 119.24179],
+          [10.482442, 119.240922],
+          [10.479333, 119.242969],
+          [10.47795, 119.244966],
+          [10.478667, 119.248913],
+          [10.475984, 119.250333],
+          [10.478817, 119.255389],
+          [10.487495, 119.261723],
+          [10.493523, 119.261142],
+          [10.500471, 119.262758],
+          [10.506819, 119.269783],
+          [10.512332, 119.26986],
+          [10.520041, 119.264858],
+          [10.520817, 119.261066],
+          [10.523977, 119.259631],
+          [10.525203, 119.253881],
+          [10.528925, 119.253877],
+        ],
         departures: [
           {
             id: "s1",
@@ -282,6 +364,34 @@
     return stops;
   }
 
+  // A road line: an ordered list of points. Accepted as [lat, lng] pairs (how
+  // the routing service hands them over) or {lat, lng} objects (how this file
+  // keeps them once saved), so both a shipped sample and an imported JSON work.
+  function normalizePath(raw) {
+    if (!Array.isArray(raw)) return [];
+    const points = [];
+    raw.forEach(function (pair) {
+      if (points.length >= 800) return;
+      const lat = latitude(Array.isArray(pair) ? pair[0] : pair && pair.lat);
+      const lng = longitude(Array.isArray(pair) ? pair[1] : pair && pair.lng);
+      if (lat === null || lng === null) return;
+      points.push({ lat: lat, lng: lng });
+    });
+    return points;
+  }
+
+  // metres between two {lat, lng} points, good enough at barangay scale.
+  function metersBetween(a, b) {
+    if (!a || !b) return Infinity;
+    const rad = Math.PI / 180;
+    const dLat = (b.lat - a.lat) * rad;
+    const dLng = (b.lng - a.lng) * rad;
+    const h =
+      Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(a.lat * rad) * Math.cos(b.lat * rad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return 2 * 6371000 * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+
   function normalizeService(raw, index) {
     const source = isObject(raw) ? raw : {};
     const mode = Object.prototype.hasOwnProperty.call(MODES, source.mode) ? source.mode : "van";
@@ -302,6 +412,7 @@
       duration_text: text(source.duration_text, 60),
       runs_on: normalizeDays(source.runs_on),
       stops: normalizeStops(source.stops),
+      path: normalizePath(source.path),
       status: source.status === "planned" ? "planned" : "live",
       departures: departures,
       contact: text(source.contact, 120),
@@ -456,10 +567,18 @@
     return { next: next, liveCount: liveCount, plannedCount: plannedCount };
   }
 
+  // How far a saved road line may start or end from its stop before we stop
+  // trusting it. A moved pin means the line is stale: better a straight guide
+  // than a road that goes to the wrong place.
+  const PATH_MATCH_METERS = 500;
+
   /**
-   * The line the map draws for one service: its stops in order, with the ones
-   * that carry a pin. A line needs two pinned stops — until then `drawable`
-   * is false and the sheet asks for a pin instead of inventing a path.
+   * The line the map draws for one service.
+   *
+   * `pins` are the stops that carry a coordinate; `points` is what gets drawn:
+   * the saved road path when both its ends sit on the first and last pin, else
+   * a straight guide between the pins. `onRoad` says which of the two a visitor
+   * is looking at, so the popup never calls a straight line a road.
    */
   function routePoints(config, serviceId) {
     const services = isObject(config) && Array.isArray(config.services) ? config.services : [];
@@ -487,20 +606,35 @@
           lng: pinned ? Number(terminal.lng) : null,
         };
       });
-    const points = stops
+    const pins = stops
       .filter(function (stop) {
         return stop.pinned;
       })
       .map(function (stop) {
         return { id: stop.id, name: stop.name, lat: stop.lat, lng: stop.lng };
       });
+    const path = normalizePath(service.path);
+    const onRoad =
+      path.length >= 2 &&
+      pins.length >= 2 &&
+      metersBetween(path[0], pins[0]) <= PATH_MATCH_METERS &&
+      metersBetween(path[path.length - 1], pins[pins.length - 1]) <= PATH_MATCH_METERS;
+    const points = onRoad
+      ? path.map(function (point) {
+          return { lat: point.lat, lng: point.lng };
+        })
+      : pins.map(function (pin) {
+          return { lat: pin.lat, lng: pin.lng };
+        });
     return {
       serviceId: service.id,
       name: service.name,
       mode: service.mode,
       status: service.status,
       stops: stops,
+      pins: pins,
       points: points,
+      onRoad: onRoad,
       drawable: points.length >= 2,
     };
   }
@@ -552,6 +686,8 @@
     normalizeService,
     normalizeDeparture,
     normalizeDays,
+    normalizePath,
+    metersBetween,
     modeInfo,
     daysLabel,
     minutesOf,
