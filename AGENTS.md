@@ -71,6 +71,11 @@ Never commit a secret key or the database password. Never give a secret a
 - **First-visit onboarding is ON** (`DEFAULT_CONFIG.enabled = true` in
   `entry-flow.js`, four required multi-selects). Steps and answers live in
   `site_settings.entry_flow_v2`; edit them in Backoffice → Onboarding.
+- **Getting around is one settings row.** Terminals and timetables live in
+  `site_settings.getting_around` (JSON); `transport-model.js` holds the pure
+  rules and the labelled sample timetable. Edit it in Backoffice → Getting
+  around, never in markup. `getting-around.js` also injects the sheet and the
+  Today card.
 - **No visitor accounts.** Identity is a random id in `localStorage`
   (`personId()`).
 

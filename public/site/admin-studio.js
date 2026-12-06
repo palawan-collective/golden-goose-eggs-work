@@ -29,6 +29,7 @@
     categories: "Categories",
     entry: "Onboarding",
     site: "Site content",
+    transport: "Getting around",
     tribes: "Tribes",
     events: "Events",
     today: "Today",
@@ -309,6 +310,7 @@
         adminRenderEntry();
       },
       site: "renderAdminSite",
+      transport: "renderAdminTransport",
       tala: "renderAdminTala",
       ai: "renderAdminTalaAi",
       pulse: "renderAdminPulse",

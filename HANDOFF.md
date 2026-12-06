@@ -15,9 +15,9 @@ data"):
 | Check                 | Result                                                       |
 | --------------------- | ------------------------------------------------------------ |
 | `npm ci`              | 348 packages                                                  |
-| `npm run lint`        | ✗ 6,911 Prettier errors (CRLF in two app scripts + one test), 2 `react-refresh` warnings |
+| `npm run lint`        | ✗ 6,917 Prettier errors (CRLF in two app scripts + one test), 2 `react-refresh` warnings |
 | `npx tsc --noEmit`    | clean                                                         |
-| `npm test`            | 99 assertions: 95 pass, 4 skipped (no DOMParser), 0 fail      |
+| `npm test`            | 110 assertions: 106 pass, 4 skipped (no DOMParser), 0 fail    |
 | `npm run build`       | succeeds (Nitro → `.output/`)                                 |
 | `npx prettier --check .` | ✗ 13 files (same line-ending drift)                        |
 
@@ -33,7 +33,7 @@ with the publishable key, and the Backoffice works without a login.
 
 | | Surface | Status | What it is |
 |---|---|---|---|
-| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 27,236 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
+| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 28,785 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
 | **`src/`** | React 19 + TanStack Start shell. | **Development only** under the current `vercel.json`. | `/` redirect into the static client, the shadcn scaffolding, the Tala dev endpoint. |
 
 If a task is about what a visitor sees, the answer is in `public/site/`.
@@ -62,6 +62,13 @@ passcode page any more.
 - Tala: keyword client replies plus an optional OpenRouter proxy with rate
   limiting and a model saved in `tala_settings`
 - Deploy pinned down to a static Vercel upload of `public/site` plus one function
+- **2026-12-06:** **Getting around** — a sheet opened from Today lists terminals
+  and the jeepney (Poblacion ↔ Binga), bus (El Nido ↔ San Vicente) and shuttle
+  (Port Barton → San Vicente) timetables. All times are **sample data**,
+  labelled as such, and edited in the new Backoffice → Getting around tab
+  (terminals with a map picker, services, days, departures, fares). Data is one
+  `site_settings` row, `getting_around`; rules and tests live in
+  `transport-model.js` + `tests/getting-around.test.cjs`.
 - **2026-11-24:** live Today snapshot (Open-Meteo weather, sea state, sunset,
   moon phase, 10-minute cache), the Pulse Now map layer (next 4 h of tribes and
   events, driven by the new `lat`/`lng`/`starts_at` columns) and an

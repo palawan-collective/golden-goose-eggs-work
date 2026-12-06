@@ -67,13 +67,13 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 ### Languages
 
-| Language             | Where it's used                                                      | Size                               |
-| -------------------- | -------------------------------------------------------------------- | ---------------------------------- |
-| **JavaScript**       | `public/site/` — map, Explore, Pulse, Today, Backoffice, KMZ         | 16 app files; 20,607 lines         |
-| **HTML**             | `public/site/index.html` — every screen's markup + the design system | 1 file, 2,676 lines                |
-| **CSS**              | inline `<style>` in `index.html`, `explore-ux.css`, `admin-ux.css`   | 3,953 lines in the two stylesheets |
-| **TypeScript / TSX** | React dev shell, Tala server, KMZ parser                             | 26 files, 2,294 lines              |
-| **SQL**              | schema, RLS policies, functions, seed data                           | 33 historical migrations           |
+| Language             | Where it's used                                                         | Size                               |
+| -------------------- | ----------------------------------------------------------------------- | ---------------------------------- |
+| **JavaScript**       | `public/site/` — map, Explore, Pulse, Today, Backoffice, KMZ, transport | 18 app files; 22,151 lines         |
+| **HTML**             | `public/site/index.html` — every screen's markup + the design system    | 1 file, 2,681 lines                |
+| **CSS**              | inline `<style>` in `index.html`, `explore-ux.css`, `admin-ux.css`      | 3,953 lines in the two stylesheets |
+| **TypeScript / TSX** | React dev shell, Tala server, KMZ parser                                | 26 files, 2,294 lines              |
+| **SQL**              | schema, RLS policies, functions, seed data                              | 33 historical migrations           |
 
 ### Front end (the product)
 
@@ -117,7 +117,7 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 - **npm**, Node 20+ (verified on 22.22.3)
 - **ESLint 9** + **Prettier 3**
-- **`node --test`** — 14 test files, 99 assertions, no framework
+- **`node --test`** — 15 test files, 110 assertions, no framework
 - **Vercel** — static `public/site` + one function; no framework, no build step
 
 ---
@@ -126,10 +126,10 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 ```
 golden-goose-eggs-work/
-├── public/site/                     # THE PRODUCT — static, 27,236 lines, no build
-│   ├── index.html      2,676 ln     # every screen's markup + the design system CSS
+├── public/site/                     # THE PRODUCT — static, 28,785 lines, no build
+│   ├── index.html      2,681 ln     # every screen's markup + the design system CSS
 │   ├── app-core.js       265 ln     # data, samples policy, live-data state
-│   ├── app-map-explore-today.js 4,062 ln  # identity, taxonomy + icons, map, Today, Explore, Pulse Now
+│   ├── app-map-explore-today.js 4,068 ln  # identity, taxonomy + icons, map, Today, Explore, Pulse Now
 │   ├── app-pulse.js    2,928 ln     # Pulse: feed, tribes, events, Lounge
 │   ├── app-weather.js  1,858 ln     # hero weather + Today live snapshot, then boot on `load`
 │   ├── app-backoffice.js 1,411 ln   # the in-app Backoffice panel
@@ -137,9 +137,11 @@ golden-goose-eggs-work/
 │   ├── app-pulse-admin-my-sanvic-hunt.js 1,528 ln # moderation, My Sanvic, the Hunt
 │   ├── admin-studio.js 3,325 ln     # Backoffice UI (overrides openAdminPanel)
 │   ├── admin-model.js    447 ln     # Backoffice rules (pure, unit-tested)
+│   ├── transport-model.js 450 ln    # timetable rules + sample data (pure, unit-tested)
 │   ├── explore-model.js  258 ln     # Explore filtering/sorting (pure, unit-tested)
 │   ├── kmz-import.js     526 ln     # KMZ/KML upload + preview
 │   ├── welcome-page.js   161 ln     # editorial welcome after the splash (site_settings.welcome_page)
+│   ├── getting-around.js 1,086 ln   # Getting around sheet + its Backoffice tab (map picker)
 │   ├── entry-flow.js     409 ln     # first-visit questions — ON, admin-editable
 │   ├── personalize.js    129 ln     # locale, units, preferences
 │   ├── pulse-demo-content.js 73 ln  # Pulse seed content
@@ -170,10 +172,10 @@ golden-goose-eggs-work/
 │   ├── config.toml
 │   └── seed_images.sql
 │
-├── tests/                           # 14 test files + support/client.cjs
+├── tests/                           # 15 test files + support/client.cjs
 │   ├── admin-model · admin-ui · content-policy · dom-contract
 │   ├── explore-model · explore-search · feed · map-tools
-│   ├── map-now-layer · location-banner · place-photo-strip · barangay-label
+│   ├── map-now-layer · location-banner · place-photo-strip · barangay-label · getting-around
 │   ├── kmz-import.test.mjs · tala-server.test.mjs
 │   └── support/client.cjs           # rebuilds the client from the loader lists
 │
@@ -312,6 +314,9 @@ Working toward a public launch.
 **In progress**
 
 - Interface and content work
+- **Getting around** — jeepney, bus and shuttle timetables ship with labelled
+  sample times; the Backoffice → Getting around tab edits terminals, services,
+  times and pins (no deploy)
 - First-visit onboarding is on and admin-editable (`enabled: true` in
   `public/site/entry-flow.js`; steps live in `site_settings.entry_flow_v2`)
 
@@ -323,9 +328,9 @@ Working toward a public launch.
 
 **Verified 2026-12-06**
 
-- `npm ci`, `npx tsc --noEmit`, `npm test` (99 assertions: 95 pass, 4 skipped)
+- `npm ci`, `npx tsc --noEmit`, `npm test` (110 assertions: 106 pass, 4 skipped)
   and `npm run build` all pass
-- `npm run lint` is **red**: 6,911 Prettier errors, mostly CRLF line endings
+- `npm run lint` is **red**: 6,917 Prettier errors, mostly CRLF line endings
   committed in `app-map-explore-today.js`, `app-weather.js` and
   `tests/map-now-layer.test.cjs`. Cosmetic, tracked in
   `docs/tech-stack-and-code-tree.md` §9

@@ -3863,7 +3863,13 @@ function renderTodayContent() {
         ${d.notices.length ? d.notices.map((n) => `<li class="tnotice"><span class="tn-glyph">${lucideSvg("triangle-alert", 14)}</span><span>${escT(n.text)}</span></li>`).join("") : `<li class="tnotice tnotice-empty"><span>${escT("Nothing to flag today.")}</span></li>`}
       </ul>
     </article>`;
-  host.innerHTML = snap + pick + happening + joinable + weather + locals + notices;
+  // Getting around is its own sheet; the card is built by getting-around.js
+  // and stays absent if that module has not loaded.
+  const gettingAround =
+    typeof window !== "undefined" && typeof window.sanvicGettingAroundCard === "function"
+      ? window.sanvicGettingAroundCard()
+      : "";
+  host.innerHTML = snap + gettingAround + pick + happening + joinable + weather + locals + notices;
   if (keepScroll) scroller.scrollTop = keepScroll;
 }
 
