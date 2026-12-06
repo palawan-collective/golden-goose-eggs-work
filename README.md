@@ -67,13 +67,13 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 ### Languages
 
-| Language             | Where it's used                                                      | Size                                    |
-| -------------------- | -------------------------------------------------------------------- | --------------------------------------- |
-| **JavaScript**       | `public/site/` — map, Explore, Pulse, Today, Backoffice, KMZ         | 16 files; 22,657 lines incl. HTML + CSS |
-| **HTML**             | `public/site/index.html` — every screen's markup + the design system | 1 file, 2,497 lines                     |
-| **CSS**              | inline `<style>` in `index.html`, `explore-ux.css`, `admin-ux.css`   | 2,972 lines in the two stylesheets      |
-| **TypeScript / TSX** | React dev shell, Tala server, KMZ parser                             | 31 files                                |
-| **SQL**              | schema, RLS policies, functions, seed data                           | 32 historical migrations                |
+| Language             | Where it's used                                                      | Size                               |
+| -------------------- | -------------------------------------------------------------------- | ---------------------------------- |
+| **JavaScript**       | `public/site/` — map, Explore, Pulse, Today, Backoffice, KMZ         | 16 app files; 20,607 lines         |
+| **HTML**             | `public/site/index.html` — every screen's markup + the design system | 1 file, 2,676 lines                |
+| **CSS**              | inline `<style>` in `index.html`, `explore-ux.css`, `admin-ux.css`   | 3,953 lines in the two stylesheets |
+| **TypeScript / TSX** | React dev shell, Tala server, KMZ parser                             | 26 files, 2,294 lines              |
+| **SQL**              | schema, RLS policies, functions, seed data                           | 33 historical migrations           |
 
 ### Front end (the product)
 
@@ -117,7 +117,7 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 - **npm**, Node 20+ (verified on 22.22.3)
 - **ESLint 9** + **Prettier 3**
-- **`node --test`** — 10 test files, 72 assertions, no framework
+- **`node --test`** — 14 test files, 99 assertions, no framework
 - **Vercel** — static `public/site` + one function; no framework, no build step
 
 ---
@@ -126,27 +126,28 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 ```
 golden-goose-eggs-work/
-├── public/site/                     # THE PRODUCT — static, 22,657 lines, no build
-│   ├── index.html      2,497 ln     # every screen's markup + the design system CSS
-│   ├── app-core.js       252 ln     # data, samples policy, live-data state
-│   ├── app-map-explore-today.js 2,943 ln  # identity, taxonomy + icons, map, Today, Explore
-│   ├── app-pulse.js    2,644 ln     # Pulse: feed, tribes, events, Lounge
-│   ├── app-weather.js  1,374 ln     # hero weather widget, then boot on `load`
-│   ├── app-backoffice.js 1,413 ln   # the in-app Backoffice panel
-│   ├── app-place-details.js 2,595 ln # place sheet: gallery, video, tips, contacts
-│   ├── app-pulse-admin-my-sanvic-hunt.js 1,390 ln # moderation, My Sanvic, the Hunt
-│   ├── admin-studio.js 2,979 ln     # Backoffice UI (overrides openAdminPanel)
+├── public/site/                     # THE PRODUCT — static, 27,236 lines, no build
+│   ├── index.html      2,676 ln     # every screen's markup + the design system CSS
+│   ├── app-core.js       265 ln     # data, samples policy, live-data state
+│   ├── app-map-explore-today.js 4,062 ln  # identity, taxonomy + icons, map, Today, Explore, Pulse Now
+│   ├── app-pulse.js    2,928 ln     # Pulse: feed, tribes, events, Lounge
+│   ├── app-weather.js  1,858 ln     # hero weather + Today live snapshot, then boot on `load`
+│   ├── app-backoffice.js 1,411 ln   # the in-app Backoffice panel
+│   ├── app-place-details.js 3,201 ln # place sheet + Backoffice editors (incl. Welcome page)
+│   ├── app-pulse-admin-my-sanvic-hunt.js 1,528 ln # moderation, My Sanvic, the Hunt
+│   ├── admin-studio.js 3,325 ln     # Backoffice UI (overrides openAdminPanel)
 │   ├── admin-model.js    447 ln     # Backoffice rules (pure, unit-tested)
 │   ├── explore-model.js  258 ln     # Explore filtering/sorting (pure, unit-tested)
-│   ├── kmz-import.js     426 ln     # KMZ/KML upload + preview
-│   ├── entry-flow.js     235 ln     # first-visit questions — currently OFF
+│   ├── kmz-import.js     526 ln     # KMZ/KML upload + preview
+│   ├── welcome-page.js   161 ln     # editorial welcome after the splash (site_settings.welcome_page)
+│   ├── entry-flow.js     409 ln     # first-visit questions — ON, admin-editable
 │   ├── personalize.js    129 ln     # locale, units, preferences
 │   ├── pulse-demo-content.js 73 ln  # Pulse seed content
 │   ├── supabase-config.js 26 ln     # `sb` client + loads three experience modules
 │   ├── barangays.geojson.js         # PSA barangay geometry (32 KB)
-│   ├── explore-ux.css  1,146 ln     # Explore sheet + map controls
-│   ├── admin-ux.css    1,826 ln     # Backoffice layout
-│   └── assets/                      # logo, 4 hero photos, 6 Pulse photos
+│   ├── explore-ux.css  2,039 ln     # Explore sheet + map controls
+│   ├── admin-ux.css    1,914 ln     # Backoffice layout
+│   └── assets/           20 files   # 2 logos, 4 San Vicente photos, 7 samples, 6 Pulse, welcome hero
 │
 ├── src/                             # React shell — dev only under vercel.json
 │   ├── routes/
@@ -164,14 +165,15 @@ golden-goose-eggs-work/
 ├── api/tala.js               18 ln  # Vercel Function served at /api/tala-chat
 │
 ├── supabase/
-│   ├── migrations/                  # 32 files — historical, not replayable
+│   ├── migrations/                  # 33 files — historical, not replayable
 │   ├── scripts/                     # health check, make_admin, 2 verifications
 │   ├── config.toml
 │   └── seed_images.sql
 │
-├── tests/                           # 10 test files + support/client.cjs
+├── tests/                           # 14 test files + support/client.cjs
 │   ├── admin-model · admin-ui · content-policy · dom-contract
 │   ├── explore-model · explore-search · feed · map-tools
+│   ├── map-now-layer · location-banner · place-photo-strip · barangay-label
 │   ├── kmz-import.test.mjs · tala-server.test.mjs
 │   └── support/client.cjs           # rebuilds the client from the loader lists
 │
@@ -257,7 +259,7 @@ Two layers:
 - **87 Row Level Security policies** in `supabase/migrations/`; RLS enabled on 18 tables
 - **11 functions** for roles, moderation, tribe guards and travel profiles
 
-Counted from the files on disk on 2026-11-09: 32 migration files,
+Counted from the files on disk on 2026-12-06: 33 migration files,
 22 `CREATE TABLE`, 87 `CREATE POLICY`, 18 `ENABLE ROW LEVEL SECURITY`.
 Tables that predate the migration history are not in those counts but are
 queried by the client.
@@ -310,8 +312,8 @@ Working toward a public launch.
 **In progress**
 
 - Interface and content work
-- First-visit onboarding is built but switched off (`ENTRY_QUESTIONS_ON`
-  in `public/site/entry-flow.js`) — turn it on before launch
+- First-visit onboarding is on and admin-editable (`enabled: true` in
+  `public/site/entry-flow.js`; steps live in `site_settings.entry_flow_v2`)
 
 **Hosting**
 
@@ -319,10 +321,14 @@ Working toward a public launch.
   function at `api/tala.js`. There is no build step and no tunnel in the
   deployment path. The React shell in `src/` runs locally only.
 
-**Verified 2026-11-09**
+**Verified 2026-12-06**
 
-- `npm ci`, `npm run lint` (0 errors, 2 warnings), `npx tsc --noEmit`,
-  `npm test` (72 assertions: 68 pass, 4 skipped) and `npm run build` all pass
+- `npm ci`, `npx tsc --noEmit`, `npm test` (99 assertions: 95 pass, 4 skipped)
+  and `npm run build` all pass
+- `npm run lint` is **red**: 6,911 Prettier errors, mostly CRLF line endings
+  committed in `app-map-explore-today.js`, `app-weather.js` and
+  `tests/map-now-layer.test.cjs`. Cosmetic, tracked in
+  `docs/tech-stack-and-code-tree.md` §9
 
 **Known gaps**
 

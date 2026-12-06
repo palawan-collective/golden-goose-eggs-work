@@ -68,8 +68,9 @@ Never commit a secret key or the database password. Never give a secret a
 - **Prettier ignores** `public/site/index.html`, `barangays.geojson.js`,
   `supabase/`, `vercel.json` and several app scripts (see `.prettierignore`).
   Formatting is not a reason to rewrite those files.
-- **First-visit onboarding is off** (`ENTRY_QUESTIONS_ON = false` in
-  `entry-flow.js`). Flip it to `true` before public launch.
+- **First-visit onboarding is ON** (`DEFAULT_CONFIG.enabled = true` in
+  `entry-flow.js`, four required multi-selects). Steps and answers live in
+  `site_settings.entry_flow_v2`; edit them in Backoffice → Onboarding.
 - **No visitor accounts.** Identity is a random id in `localStorage`
   (`personId()`).
 
