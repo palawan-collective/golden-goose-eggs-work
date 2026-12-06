@@ -98,6 +98,7 @@
       ".sga-chip{padding:2px 8px;border-radius:999px;font-size:.6rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;background:rgba(94,234,212,.14);color:#99f6e4}" +
       ".sga-chip-sample{background:rgba(251,191,36,.14);color:#fcd34d}" +
       ".sga-chip-planned{background:rgba(255,255,255,.08);color:rgba(214,236,244,.72)}" +
+      ".sga-chip-road{background:rgba(56,189,248,.15);color:#7dd3fc}" +
       ".sga-next{margin:11px 0 0;display:flex;align-items:center;gap:8px;font-size:.8rem;font-weight:600;color:#99f6e4}" +
       ".sga-next-dot{width:7px;height:7px;border-radius:50%;background:#5eead4;box-shadow:0 0 10px rgba(94,234,212,.9);flex-shrink:0}" +
       ".sga-next span{font-weight:400;color:rgba(214,236,244,.65)}" +
@@ -229,8 +230,7 @@
 
   // A service offers its line only when two of its stops carry a pin. Otherwise
   // it says what is missing — an empty map is worse than a sentence.
-  function routeAction(service) {
-    var route = MODEL.routePoints(cfg, service.id);
+  function routeAction(service, route) {
     if (!route) return "";
     if (route.drawable) {
       return (
@@ -263,7 +263,8 @@
     var planned = service.status === "planned";
     var upcoming = planned ? [] : MODEL.nextDepartures(cfg, service.id, { count: 1 });
     var next = upcoming[0];
-    var route = routeAction(service);
+    var shape = MODEL.routePoints(cfg, service.id);
+    var route = routeAction(service, shape);
     return (
       '<article class="sga-service' +
       (planned ? " is-planned" : "") +
@@ -289,6 +290,11 @@
         ? '<span class="sga-chip sga-chip-planned">Being confirmed</span>'
         : '<span class="sga-chip">Running</span>') +
       (cfg.mock || planned ? '<span class="sga-chip sga-chip-sample">Sample times</span>' : "") +
+      (shape && shape.onRoad
+        ? '<span class="sga-chip sga-chip-road">Road route</span>'
+        : shape && shape.drawable
+          ? '<span class="sga-chip sga-chip-planned">Straight guide</span>'
+          : "") +
       "</div></div></div>" +
       route +
       (next
@@ -378,7 +384,8 @@
       : '<div class="sga-empty">No services listed yet. Add a jeepney, bus or shuttle in the Backoffice.</div>';
     foot.textContent =
       "Schedules change with the season and the operator. Confirm locally before you travel." +
-      (cfg.verified_on && !cfg.mock ? " Times verified " + cfg.verified_on + "." : "");
+      (cfg.verified_on && !cfg.mock ? " Times verified " + cfg.verified_on + "." : "") +
+      " Road lines from OpenStreetMap contributors.";
   }
 
   // "Show the routes on the map" toggles every drawable line at once.
@@ -733,6 +740,26 @@
     );
   }
 
+  // The road shape is data the editor can keep or throw away; there is no
+  // vector editor in a phone browser, so the honest controls are "keep" and
+  // "remove", plus JSON import for a replacement.
+  function pathField(serviceIndex, service) {
+    var path = Array.isArray(service.path) ? service.path : [];
+    if (!path.length) {
+      return '<p class="gt-hint">No saved road line — the map draws a straight guide between the ticked stops.</p>';
+    }
+    return (
+      '<div class="admin-field"><label>Road line</label>' +
+      '<p class="gt-hint">Saved road shape, ' +
+      path.length +
+      " points. It is drawn only while its ends match the first and last ticked stop; " +
+      "move a pin and the map falls back to a straight guide until you import a new one." +
+      '</p><button type="button" class="admin-cancel-btn" onclick="gtClearPath(' +
+      serviceIndex +
+      ')">Remove road line</button></div>'
+    );
+  }
+
   function serviceRow(service, index) {
     var modes = Object.keys(MODEL.MODES)
       .map(function (mode) {
@@ -799,6 +826,7 @@
       days +
       "</div></div>" +
       stopsField(index, service) +
+      pathField(index, service) +
       '<div class="admin-field"><label>Departures (from · to · time)</label>' +
       service.departures
         .map(function (departure, depIndex) {
@@ -920,6 +948,17 @@
     service.runs_on = days.sort(function (a, b) {
       return a - b;
     });
+  }
+
+  function clearPath(serviceIndex) {
+    var service = draft && draft.services[serviceIndex];
+    if (!service) return;
+    service.path = [];
+    renderAdmin();
+    statusLine(
+      "Road line removed. Press Save to publish — the map will draw a straight guide.",
+      "ok",
+    );
   }
 
   function toggleStop(serviceIndex, terminalId, on) {
@@ -1234,6 +1273,7 @@
   window.gtEditDeparture = editDeparture;
   window.gtToggleDay = toggleDay;
   window.gtToggleStop = toggleStop;
+  window.gtClearPath = clearPath;
   window.gtAddTerminal = addTerminal;
   window.gtRemoveTerminal = removeTerminal;
   window.gtAddService = addService;

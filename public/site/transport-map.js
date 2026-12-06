@@ -105,13 +105,17 @@
 
   function popupFor(route) {
     var cfg = config();
-    var sample = cfg && cfg.mock ? " · sample stops" : "";
+    var sample = cfg && cfg.mock ? " · sample timetable" : "";
+    var note = route.onRoad
+      ? "Follows the road between the stops"
+      : "Straight guide between stops, not the road";
     return (
       "<strong>" +
       esc(route.name) +
       "</strong><br>" +
       esc(routeName(route)) +
-      '<br><span style="opacity:.7">Straight guide between stops, not the road' +
+      '<br><span style="opacity:.7">' +
+      esc(note) +
       esc(sample) +
       ".</span>"
     );
@@ -130,17 +134,18 @@
       });
       window.L.polyline(points, {
         color: color,
-        weight: 4,
-        opacity: 0.85,
-        // Dotted while an operator has not confirmed the service yet.
-        dashArray: route.status === "planned" ? "2 9" : "11 9",
+        weight: route.onRoad ? 4 : 3,
+        opacity: route.onRoad ? 0.9 : 0.7,
+        // Solid on a real road (dotted while unconfirmed), dashed when the only
+        // honest thing to draw is a straight line between two pins.
+        dashArray: route.status === "planned" ? "2 9" : route.onRoad ? null : "10 8",
         lineCap: "round",
         lineJoin: "round",
       })
         .bindPopup(popupFor(route))
         .addTo(layer);
-      route.points.forEach(function (point, index) {
-        var ends = index === 0 || index === route.points.length - 1;
+      route.pins.forEach(function (point, index) {
+        var ends = index === 0 || index === route.pins.length - 1;
         window.L.circleMarker([point.lat, point.lng], {
           radius: ends ? 7 : 5,
           color: color,

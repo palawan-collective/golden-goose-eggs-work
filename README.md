@@ -69,7 +69,7 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 | Language             | Where it's used                                                         | Size                               |
 | -------------------- | ----------------------------------------------------------------------- | ---------------------------------- |
-| **JavaScript**       | `public/site/` — map, Explore, Pulse, Today, Backoffice, KMZ, transport | 20 app files; 22,729 lines         |
+| **JavaScript**       | `public/site/` — map, Explore, Pulse, Today, Backoffice, KMZ, transport | 20 app files; 22,909 lines         |
 | **HTML**             | `public/site/index.html` — every screen's markup + the design system    | 1 file, 2,682 lines                |
 | **CSS**              | inline `<style>` in `index.html`, `explore-ux.css`, `admin-ux.css`      | 3,953 lines in the two stylesheets |
 | **TypeScript / TSX** | React dev shell, Tala server, KMZ parser                                | 26 files, 2,294 lines              |
@@ -126,7 +126,7 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 ```
 golden-goose-eggs-work/
-├── public/site/                     # THE PRODUCT — static, 29,364 lines, no build
+├── public/site/                     # THE PRODUCT — static, 29,544 lines, no build
 │   ├── index.html      2,682 ln     # every screen's markup + the design system CSS
 │   ├── app-core.js       265 ln     # data, samples policy, live-data state
 │   ├── app-map-explore-today.js 4,080 ln  # identity, taxonomy + icons, map, Today, Explore, Pulse Now
@@ -137,12 +137,12 @@ golden-goose-eggs-work/
 │   ├── app-pulse-admin-my-sanvic-hunt.js 1,528 ln # moderation, My Sanvic, the Hunt
 │   ├── admin-studio.js 3,325 ln     # Backoffice UI (overrides openAdminPanel)
 │   ├── admin-model.js    447 ln     # Backoffice rules (pure, unit-tested)
-│   ├── transport-model.js 572 ln    # timetable rules, sample data, route geometry (pure, unit-tested)
-│   ├── transport-map.js  234 ln     # route lines on the main map (one Leaflet layer, map accessor)
+│   ├── transport-model.js 708 ln    # timetable rules, sample data, real pins + OSM road lines (pure, unit-tested)
+│   ├── transport-map.js  239 ln     # route lines on the main map (road solid, guide dashed)
 │   ├── explore-model.js  258 ln     # Explore filtering/sorting (pure, unit-tested)
 │   ├── kmz-import.js     526 ln     # KMZ/KML upload + preview
 │   ├── welcome-page.js   161 ln     # editorial welcome after the splash (site_settings.welcome_page)
-│   ├── getting-around.js 1,287 ln   # Getting around sheet, Today "Departing soon" + Backoffice tab
+│   ├── getting-around.js 1,326 ln   # Getting around sheet, Today "Departing soon" + Backoffice tab
 │   ├── entry-flow.js     409 ln     # first-visit questions — ON, admin-editable
 │   ├── personalize.js    129 ln     # locale, units, preferences
 │   ├── pulse-demo-content.js 73 ln  # Pulse seed content
