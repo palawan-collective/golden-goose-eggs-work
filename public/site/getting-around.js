@@ -126,6 +126,16 @@
       ".gt-dep input{min-width:0}" +
       ".gt-icon-btn{width:32px;height:32px;border-radius:9px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#fca5a5;font-size:1rem;line-height:1;cursor:pointer}" +
       ".gt-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}" +
+      /* Route lines + the Today card's departing-soon list */
+      ".sga-tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:-2px 0 12px}" +
+      ".sga-route{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}" +
+      ".sga-route-note{font-size:.7rem;line-height:1.4;color:rgba(214,236,244,.5)}" +
+      ".sga-soon{list-style:none;margin:11px 0 0;padding:0;display:grid;gap:8px}" +
+      ".sga-soon-row{display:flex;align-items:center;gap:10px}" +
+      ".sga-soon-time{min-width:46px;font-variant-numeric:tabular-nums;font-size:.88rem;font-weight:700;color:#f4fbfd}" +
+      ".sga-soon-main{flex:1;min-width:0;font-size:.76rem;line-height:1.35;color:rgba(214,236,244,.72)}" +
+      ".sga-soon-pill{flex-shrink:0;padding:3px 9px;border-radius:999px;font-size:.63rem;font-weight:700;letter-spacing:.04em;background:rgba(94,234,212,.14);color:#99f6e4;white-space:nowrap}" +
+      ".sga-soon-pill.is-now{background:rgba(251,191,36,.18);color:#fcd34d}" +
       ".gt-picker{position:fixed;inset:0;z-index:100200;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(2,6,14,.78)}" +
       ".gt-picker-panel{width:min(680px,100%);max-height:100%;display:flex;flex-direction:column;border-radius:16px;overflow:hidden;background:#0b1522;border:1px solid rgba(255,255,255,.14);color:#e8f4f7;font-family:var(--font-body,'DM Sans',system-ui,sans-serif)}" +
       ".gt-picker-head{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.1)}" +
@@ -171,7 +181,8 @@
       '<div class="sga-scroll" id="sgaScroll">' +
       '<div class="sga-banner" id="sgaBanner" hidden></div>' +
       '<section class="sga-block"><h3>Terminals &amp; stops</h3><ul class="sga-terminals" id="sgaTerminals"></ul></section>' +
-      '<section class="sga-block"><h3>Services</h3><div class="sga-services" id="sgaServices"></div></section>' +
+      '<section class="sga-block"><h3>Services</h3><div class="sga-tools" id="sgaTools"></div>' +
+      '<div class="sga-services" id="sgaServices"></div></section>' +
       '<p class="sga-foot" id="sgaFoot"></p>' +
       "</div></div>";
     document.body.appendChild(section);
@@ -207,12 +218,43 @@
     );
   }
 
+  // A service offers its line only when two of its stops carry a pin. Otherwise
+  // it says what is missing — an empty map is worse than a sentence.
+  function routeAction(service) {
+    var route = MODEL.routePoints(cfg, service.id);
+    if (!route) return "";
+    if (route.drawable) {
+      return (
+        '<div class="sga-route"><button type="button" class="sga-t-map" onclick="sanvicTransportMap.show(\'' +
+        esc(service.id) +
+        "')\">Route on map</button></div>"
+      );
+    }
+    var missing = route.stops.filter(function (stop) {
+      return !stop.pinned;
+    });
+    if (!missing.length) return "";
+    return (
+      '<div class="sga-route"><span class="sga-route-note">' +
+      "Add a map pin for " +
+      esc(
+        missing
+          .map(function (stop) {
+            return stop.name;
+          })
+          .join(", "),
+      ) +
+      " in the Backoffice to draw this route.</span></div>"
+    );
+  }
+
   function serviceHtml(service) {
     var mode = MODEL.modeInfo(service.mode);
     var groups = MODEL.directions(service);
     var planned = service.status === "planned";
     var upcoming = planned ? [] : MODEL.nextDepartures(cfg, service.id, { count: 1 });
     var next = upcoming[0];
+    var route = routeAction(service);
     return (
       '<article class="sga-service' +
       (planned ? " is-planned" : "") +
@@ -239,6 +281,7 @@
         : '<span class="sga-chip">Running</span>') +
       (cfg.mock || planned ? '<span class="sga-chip sga-chip-sample">Sample times</span>' : "") +
       "</div></div></div>" +
+      route +
       (next
         ? '<p class="sga-next"><span class="sga-next-dot"></span>' +
           esc(next.from) +
@@ -320,12 +363,29 @@
     terminals.innerHTML = cfg.terminals.length
       ? cfg.terminals.map(terminalHtml).join("")
       : '<li class="sga-empty">No terminals listed yet. Add them in the Backoffice.</li>';
+    renderTools();
     services.innerHTML = cfg.services.length
       ? cfg.services.map(serviceHtml).join("")
       : '<div class="sga-empty">No services listed yet. Add a jeepney, bus or shuttle in the Backoffice.</div>';
     foot.textContent =
       "Schedules change with the season and the operator. Confirm locally before you travel." +
       (cfg.verified_on && !cfg.mock ? " Times verified " + cfg.verified_on + "." : "");
+  }
+
+  // "Show the routes on the map" toggles every drawable line at once.
+  function renderTools() {
+    var tools = el("sgaTools");
+    if (!tools) return;
+    var drawable = MODEL.routes(cfg);
+    if (!drawable.length) {
+      tools.innerHTML = "";
+      return;
+    }
+    var showing = window.sanvicTransportMap && window.sanvicTransportMap.visible();
+    tools.innerHTML =
+      '<button type="button" class="sga-t-map" onclick="sanvicTransportMap.toggle()">' +
+      (showing ? "Hide the route lines" : "Show the routes on the map") +
+      "</button>";
   }
 
   function startTicker() {
@@ -435,43 +495,69 @@
     } catch (_) {}
   }
 
+  // "Leaving now" beats "in 3 min" beats "in 2 h": the pill is the one line a
+  // visitor reads while walking to the terminal.
+  function soonPill(row) {
+    if (row.waitMinutes <= 1) return "Leaving now";
+    if (row.waitMinutes <= 10) return "Leaves in " + row.waitMinutes + " min";
+    return row.when;
+  }
+
+  function soonRow(row) {
+    var soon = row.waitMinutes <= 10;
+    return (
+      '<li class="sga-soon-row"><span class="sga-soon-time">' +
+      esc(row.time) +
+      '</span><span class="sga-soon-main">' +
+      esc(row.from) +
+      " → " +
+      esc(row.to) +
+      '</span><span class="sga-soon-pill' +
+      (soon ? " is-now" : "") +
+      '">' +
+      esc(soonPill(row)) +
+      "</span></li>"
+    );
+  }
+
   function todayCardHtml() {
-    var head =
-      '<div class="today-kicker">Getting around</div><div class="today-title">Jeepney, bus and shuttle</div>';
+    var open =
+      '<button type="button" class="today-newpick" onclick="sanvicGettingAround.open()">Open getting around</button>';
     if (!cfg) {
       return (
         '<article class="today-card">' +
-        head +
+        '<div class="today-kicker">Getting around</div><div class="today-title">Jeepney, bus and shuttle</div>' +
         '<p class="today-lede">Terminals, timetables and fares for San Vicente, Port Barton and Binga.</p>' +
-        '<button type="button" class="today-newpick" onclick="sanvicGettingAround.open()">Open getting around</button>' +
+        open +
         "</article>"
       );
     }
-    var stats = MODEL.summary(cfg, {});
-    var next = stats.next;
-    var line = next
-      ? esc(next.serviceName) +
-        " · " +
-        esc(next.time) +
-        " " +
-        esc(next.when.charAt(0).toLowerCase() + next.when.slice(1)) +
-        " · " +
-        esc(next.from) +
-        " → " +
-        esc(next.to)
-      : stats.plannedCount
+    var rows = MODEL.upcoming(cfg, { limit: 2 });
+    if (!rows.length) {
+      var stats = MODEL.summary(cfg, {});
+      var line = stats.plannedCount
         ? stats.plannedCount +
           " service" +
           (stats.plannedCount === 1 ? "" : "s") +
           " being confirmed"
         : "Terminals and timetables for San Vicente, Port Barton and Binga.";
+      return (
+        '<article class="today-card">' +
+        '<div class="today-kicker">Getting around</div><div class="today-title">Jeepney, bus and shuttle</div>' +
+        '<p class="today-lede">' +
+        esc(line) +
+        "</p>" +
+        open +
+        "</article>"
+      );
+    }
     return (
       '<article class="today-card">' +
-      head +
-      '<p class="today-lede">' +
-      line +
-      "</p>" +
-      '<button type="button" class="today-newpick" onclick="sanvicGettingAround.open()">Open getting around</button>' +
+      '<div class="today-kicker">Getting around</div><div class="today-title">Departing soon</div>' +
+      '<ul class="sga-soon">' +
+      rows.map(soonRow).join("") +
+      "</ul>" +
+      open +
       "</article>"
     );
   }
@@ -559,6 +645,47 @@
     );
   }
 
+  // The stops the map joins, in tick order. Ids, not names, so renaming a
+  // terminal in the editor cannot silently break the line.
+  function stopsField(serviceIndex, service) {
+    var terminals = draft && Array.isArray(draft.terminals) ? draft.terminals : [];
+    if (!terminals.length) return "";
+    var picked = Array.isArray(service.stops) ? service.stops : [];
+    var boxes = terminals
+      .map(function (terminal) {
+        var on = picked.indexOf(terminal.id) !== -1;
+        var unpinned = terminal.lat == null || terminal.lng == null;
+        return (
+          '<label class="gt-day"><input type="checkbox"' +
+          (on ? " checked" : "") +
+          ' onchange="gtToggleStop(' +
+          serviceIndex +
+          ",'" +
+          esc(terminal.id) +
+          "',this.checked)\">" +
+          esc(terminal.name || "Untitled stop") +
+          (unpinned ? ' <span style="opacity:.55">· no pin</span>' : "") +
+          "</label>"
+        );
+      })
+      .join("");
+    var pinned = picked.filter(function (id) {
+      var terminal = terminals.find(function (item) {
+        return item.id === id;
+      });
+      return terminal && terminal.lat != null && terminal.lng != null;
+    }).length;
+    return (
+      '<div class="admin-field"><label>Stops on the map route</label><div class="gt-days">' +
+      boxes +
+      '</div><p class="gt-hint">Tick them in travel order. ' +
+      (pinned >= 2
+        ? "Two stops are pinned, so this route draws a line."
+        : "A route draws a line once two ticked stops have pins.") +
+      "</p></div>"
+    );
+  }
+
   function serviceRow(service, index) {
     var modes = Object.keys(MODEL.MODES)
       .map(function (mode) {
@@ -624,6 +751,7 @@
       '<div class="admin-field"><label>Runs on</label><div class="gt-days">' +
       days +
       "</div></div>" +
+      stopsField(index, service) +
       '<div class="admin-field"><label>Departures (from · to · time)</label>' +
       service.departures
         .map(function (departure, depIndex) {
@@ -678,7 +806,7 @@
         : '<div class="admin-empty">No terminals yet.</div>') +
       "</section>" +
       '<section class="admin-card"><div class="admin-card-head"><div><h3>Services</h3>' +
-      '<p style="margin:5px 0 0;opacity:.65;font-size:.84em;">A jeepney run, a bus or a shuttle. Rerouting means editing the from / to names or the times.</p></div>' +
+      '<p style="margin:5px 0 0;opacity:.65;font-size:.84em;">A jeepney run, a bus or a shuttle. Rerouting means editing the times and ticking the stops the map should join.</p></div>' +
       '<button type="button" class="admin-save-btn" onclick="gtAddService()">Add service</button></div>' +
       (draft.services.length
         ? draft.services.map(serviceRow).join("")
@@ -747,6 +875,17 @@
     });
   }
 
+  function toggleStop(serviceIndex, terminalId, on) {
+    var service = draft && draft.services[serviceIndex];
+    if (!service) return;
+    var list = Array.isArray(service.stops) ? service.stops : [];
+    var next = list.filter(function (id) {
+      return id !== terminalId;
+    });
+    if (on) next.push(terminalId);
+    service.stops = next;
+  }
+
   function addTerminal() {
     if (!draft) return;
     draft.terminals.push({
@@ -776,6 +915,7 @@
       fare_text: "",
       duration_text: "",
       runs_on: [0, 1, 2, 3, 4, 5, 6],
+      stops: [],
       status: "planned",
       departures: [],
       contact: "",
@@ -1046,6 +1186,7 @@
   window.gtEditService = editService;
   window.gtEditDeparture = editDeparture;
   window.gtToggleDay = toggleDay;
+  window.gtToggleStop = toggleStop;
   window.gtAddTerminal = addTerminal;
   window.gtRemoveTerminal = removeTerminal;
   window.gtAddService = addService;

@@ -23,7 +23,7 @@ One repository, **two surfaces**, and only one of them is in the deploy.
 
 | Surface                                               | Path           | Status                                                                                                        |
 | ----------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------- |
-| **The product** — vanilla-JS single page              | `public/site/` | Live. All real work happens here. 28,810 lines, no build step.                                                |
+| **The product** — vanilla-JS single page              | `public/site/` | Live. All real work happens here. 29,276 lines, no build step.                                                |
 | **React/TanStack shell** (SSR, `/`, `/api/tala-chat`) | `src/`         | Development only under the current `vercel.json`. Not built, not served in production. Used by `npm run dev`. |
 
 The product is **static files with no build step**. The app scripts and
@@ -152,8 +152,8 @@ Three files that were present but never loaded have been removed:
 
 ```
 golden-goose-eggs-work/
-├── public/site/                    # ★ THE PRODUCT — static, no build step, 28,810 lines
-│   ├── index.html        2,681 ln  # every screen's markup + the design system CSS
+├── public/site/                    # ★ THE PRODUCT — static, no build step, 29,276 lines
+│   ├── index.html        2,682 ln  # every screen's markup + the design system CSS
 │   ├── app-core.js         265 ln  # data, samples policy, live-data state
 │   ├── app-map-explore-today.js 4,080 ln # identity, taxonomy + icons, map, Today, Explore, Pulse Now
 │   ├── app-pulse.js      2,928 ln  # Pulse: feed, tribes, events, Lounge
@@ -163,10 +163,11 @@ golden-goose-eggs-work/
 │   ├── app-pulse-admin-my-sanvic-hunt.js 1,528 ln # moderation, My Sanvic, the Hunt
 │   ├── admin-studio.js   3,325 ln  # Backoffice UI (overrides openAdminPanel)
 │   ├── admin-model.js      447 ln  # Backoffice rules: publishing, validation (unit-tested)
-│   ├── transport-model.js  450 ln  # timetable rules + sample data (unit-tested, pure)
+│   ├── transport-model.js  572 ln  # timetable rules, sample data, route geometry (unit-tested, pure)
+│   ├── transport-map.js    198 ln  # route lines on the main map: dashed line, stop dots, "not the road" popups
 │   ├── kmz-import.js       526 ln  # KMZ/KML upload + preview (points only, folder→category/barangay, in-file dups)
 │   ├── welcome-page.js     161 ln  # editorial welcome after the splash; config in site_settings.welcome_page
-│   ├── getting-around.js 1,099 ln  # Getting around sheet + its Backoffice tab (map picker)
+│   ├── getting-around.js 1,240 ln  # Getting around sheet, Today "Departing soon", stop picker, map picker
 │   ├── entry-flow.js       409 ln  # first-visit onboarding (native dialog, admin-editable) — ON
 │   ├── personalize.js      129 ln  # locale, units, preferences
 │   ├── explore-model.js    258 ln  # Explore filtering/sorting (unit-tested, pure)
@@ -236,10 +237,10 @@ golden-goose-eggs-work/
 └── README.md · AGENTS.md · HANDOFF.md · THIRD-PARTY-NOTICES.md
 ```
 
-Totals: **28,810 lines** in `public/site` (22,176 JS + 3,953 CSS + 2,681 HTML;
+Totals: **29,276 lines** in `public/site` (22,641 JS + 3,953 CSS + 2,682 HTML;
 `barangays.geojson.js` is minified and excluded), **26 TypeScript files**
 (2,294 lines) in `src`, **381 lines** of Tala server code, **33 migrations**,
-**15 test files** (2,660 lines including support).
+**15 test files** (2,739 lines including support).
 
 ---
 
@@ -491,7 +492,7 @@ Run from a clean checkout on 2026-12-06 (Node 22.22.3 / npm 10.9.8):
 npm ci                    # 348 packages, ~9 s
 npm run lint              # ✗ 6,929 prettier errors (CRLF drift, see §9) + 2 warnings
 npx tsc --noEmit          # ✓ clean
-npm test                  # ✓ 111 assertions: 107 pass, 4 skipped, 0 fail (~3.5 s)
+npm test                  # ✓ 115 assertions: 111 pass, 4 skipped, 0 fail (~3.5 s)
 npm run build             # ✓ Nitro → .output/ (Cloudflare-compatible), ~0.5 s
 npx prettier --check .    # ✗ 13 files (same CRLF drift)
 npm run dev               # ✓ Vite 8 dev server; 8080 (or the next free port)
