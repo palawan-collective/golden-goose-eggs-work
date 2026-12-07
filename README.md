@@ -69,7 +69,7 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 | Language             | Where it's used                                                         | Size                               |
 | -------------------- | ----------------------------------------------------------------------- | ---------------------------------- |
-| **JavaScript**       | `public/site/` — map, Explore, Pulse, Today, Backoffice, KMZ, transport | 20 app files; 22,964 lines         |
+| **JavaScript**       | `public/site/` — map, Explore, Pulse, Today, Backoffice, KMZ, transport | 20 app files; 23,206 lines         |
 | **HTML**             | `public/site/index.html` — every screen's markup + the design system    | 1 file, 2,682 lines                |
 | **CSS**              | inline `<style>` in `index.html`, `explore-ux.css`, `admin-ux.css`      | 3,953 lines in the two stylesheets |
 | **TypeScript / TSX** | React dev shell, Tala server, KMZ parser                                | 26 files, 2,294 lines              |
@@ -126,7 +126,7 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 ```
 golden-goose-eggs-work/
-├── public/site/                     # THE PRODUCT — static, 29,599 lines, no build
+├── public/site/                     # THE PRODUCT — static, 29,841 lines, no build
 │   ├── index.html      2,682 ln     # every screen's markup + the design system CSS
 │   ├── app-core.js       265 ln     # data, samples policy, live-data state
 │   ├── app-map-explore-today.js 4,080 ln  # identity, taxonomy + icons, map, Today, Explore, Pulse Now
@@ -137,7 +137,7 @@ golden-goose-eggs-work/
 │   ├── app-pulse-admin-my-sanvic-hunt.js 1,528 ln # moderation, My Sanvic, the Hunt
 │   ├── admin-studio.js 3,325 ln     # Backoffice UI (overrides openAdminPanel)
 │   ├── admin-model.js    447 ln     # Backoffice rules (pure, unit-tested)
-│   ├── transport-model.js 762 ln    # timetable rules, sample data, real pins + OSM road lines (pure, unit-tested)
+│   ├── transport-model.js 1,004 ln  # six services, real pins + OSM road lines (pure, unit-tested)
 │   ├── transport-map.js  239 ln     # route lines on the main map (road solid, guide dashed)
 │   ├── explore-model.js  258 ln     # Explore filtering/sorting (pure, unit-tested)
 │   ├── kmz-import.js     526 ln     # KMZ/KML upload + preview
@@ -315,8 +315,9 @@ Working toward a public launch.
 **In progress**
 
 - Interface and content work
-- **Getting around** — jeepney, shuttle and the El Nido bus/van run (four
-  services) ship with labelled
+- **Getting around** — six services (Binga jeepney, Port Barton shuttle, El
+  Nido bus, El Nido–Port Barton van, Puerto Princesa vans from both Port
+  Barton and San Vicente) ship with labelled
   sample times, reachable from Today and from a “Transportation” chip in
   Explore; each route draws a dashed line on the map between its pinned stops,
   and the Today card counts down to the next departure. The Backoffice →
