@@ -17,13 +17,15 @@ const manila = (iso) => new Date(iso);
 test("the bundled timetable carries the four San Vicente services", () => {
   const m = model();
   const cfg = m.normalizeConfig(null);
-  assert.equal(cfg.terminals.length, 4);
-  assert.equal(cfg.services.length, 4);
+  assert.equal(cfg.terminals.length, 5);
+  assert.equal(cfg.services.length, 6);
   const names = cfg.services.map((s) => s.name).join(" | ");
   assert.match(names, /Binga/);
   assert.match(names, /El Nido/);
   assert.match(names, /Port Barton/);
   assert.match(names, /El Nido ↔ Port Barton van/, "vans run from Port Barton to El Nido too");
+  assert.match(names, /Port Barton van/, "and Port Barton ↔ Puerto Princesa");
+  assert.match(names, /San Vicente van/, "and San Vicente ↔ Puerto Princesa");
   assert.equal(cfg.mock, true, "sample data must announce itself");
   const jeepney = cfg.services.find((s) => s.id === "jeepney-binga");
   assert.equal(jeepney.status, "live");
@@ -43,8 +45,8 @@ test("the sheet and the editor read the same rules", () => {
 test("a corrupt saved row cannot empty the sheet on its own", () => {
   const m = model();
   // Not an object at all: the bundled sample is the only safe answer.
-  assert.equal(m.normalizeConfig("nope").services.length, 4);
-  assert.equal(m.normalizeConfig(null).terminals.length, 4);
+  assert.equal(m.normalizeConfig("nope").services.length, 6);
+  assert.equal(m.normalizeConfig(null).terminals.length, 5);
   // A real object is respected, including deliberate empty lists.
   const emptied = m.normalizeConfig({ terminals: [], services: [] });
   assert.equal(emptied.terminals.length, 0);
@@ -134,7 +136,7 @@ test("the Today summary prefers the soonest live service", () => {
   assert.equal(stats.next.serviceId, "jeepney-binga");
   assert.equal(stats.next.time, "07:00");
   assert.equal(stats.liveCount, 1);
-  assert.equal(stats.plannedCount, 3, "two El Nido runs and the shuttle wait on times");
+  assert.equal(stats.plannedCount, 5, "everything except the jeepney waits on confirmed times");
 });
 
 test("days read as words, not numbers", () => {
@@ -204,7 +206,10 @@ test("each sample route carries a real road line, not a straight hop", () => {
   const van = m.routePoints(cfg, "van-el-nido");
   assert.equal(van.onRoad, true);
   assert.equal(van.points.length, 34, "Port Barton → El Nido, 162.7 km of road");
-  assert.equal(m.routes(cfg).length, 4, "every service can draw");
+  const puerto = m.routePoints(cfg, "van-puerto-sanvicente");
+  assert.equal(puerto.onRoad, true);
+  assert.equal(puerto.points.length, 61, "San Vicente → Puerto Princesa, 173 km of road");
+  assert.equal(m.routes(cfg).length, 6, "every service can draw");
 });
 
 test("a moved pin falls back to a straight guide instead of a stale road", () => {
@@ -225,7 +230,7 @@ test("a moved pin falls back to a straight guide instead of a stale road", () =>
   const bus = m.routePoints(cfg, "bus-el-nido");
   assert.equal(bus.drawable, false, "a road with one end missing is not a line");
   assert.equal(bus.stops[1].pinned, false, "the sheet names the stop to pin");
-  assert.equal(m.routes(cfg).length, 2, "the jeepney and the shuttle still draw");
+  assert.equal(m.routes(cfg).length, 4, "the jeepney, the shuttle and both Puerto runs still draw");
 
   // Bad geometry is dropped rather than drawn.
   const odd = m.normalizeConfig({
