@@ -69,7 +69,7 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 | Language             | Where it's used                                                         | Size                               |
 | -------------------- | ----------------------------------------------------------------------- | ---------------------------------- |
-| **JavaScript**       | `public/site/` — map, Explore, Pulse, Today, Backoffice, KMZ, transport | 20 app files; 23,206 lines         |
+| **JavaScript**       | `public/site/` — map, Explore, Pulse, Today, Backoffice, KMZ, transport | 20 app files; 23,238 lines         |
 | **HTML**             | `public/site/index.html` — every screen's markup + the design system    | 1 file, 2,682 lines                |
 | **CSS**              | inline `<style>` in `index.html`, `explore-ux.css`, `admin-ux.css`      | 3,953 lines in the two stylesheets |
 | **TypeScript / TSX** | React dev shell, Tala server, KMZ parser                                | 26 files, 2,294 lines              |
@@ -117,7 +117,7 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 - **npm**, Node 20+ (verified on 22.22.3)
 - **ESLint 9** + **Prettier 3**
-- **`node --test`** — 15 test files, 116 assertions, no framework
+- **`node --test`** — 16 test files, 119 assertions, no framework
 - **Vercel** — static `public/site` + one function; no framework, no build step
 
 ---
@@ -126,7 +126,7 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 ```
 golden-goose-eggs-work/
-├── public/site/                     # THE PRODUCT — static, 29,841 lines, no build
+├── public/site/                     # THE PRODUCT — static, 29,873 lines, no build
 │   ├── index.html      2,682 ln     # every screen's markup + the design system CSS
 │   ├── app-core.js       265 ln     # data, samples policy, live-data state
 │   ├── app-map-explore-today.js 4,080 ln  # identity, taxonomy + icons, map, Today, Explore, Pulse Now
@@ -143,7 +143,7 @@ golden-goose-eggs-work/
 │   ├── kmz-import.js     526 ln     # KMZ/KML upload + preview
 │   ├── welcome-page.js   161 ln     # editorial welcome after the splash (site_settings.welcome_page)
 │   ├── getting-around.js 1,327 ln   # Getting around sheet, Today "Departing soon" + Backoffice tab
-│   ├── entry-flow.js     409 ln     # first-visit questions — ON, admin-editable
+│   ├── entry-flow.js     441 ln     # first visit: "Welcome to San Vicente" + Traveler/Local, ON
 │   ├── personalize.js    129 ln     # locale, units, preferences
 │   ├── pulse-demo-content.js 73 ln  # Pulse seed content
 │   ├── supabase-config.js 26 ln     # `sb` client + loads three experience modules
@@ -173,7 +173,7 @@ golden-goose-eggs-work/
 │   ├── config.toml
 │   └── seed_images.sql
 │
-├── tests/                           # 15 test files + support/client.cjs
+├── tests/                           # 16 test files + support/client.cjs
 │   ├── admin-model · admin-ui · content-policy · dom-contract
 │   ├── explore-model · explore-search · feed · map-tools
 │   ├── map-now-layer · location-banner · place-photo-strip · barangay-label · getting-around
@@ -334,7 +334,7 @@ Working toward a public launch.
 
 **Verified 2026-12-06**
 
-- `npm ci`, `npx tsc --noEmit`, `npm test` (116 assertions: 112 pass, 4 skipped)
+- `npm ci`, `npx tsc --noEmit`, `npm test` (119 assertions: 115 pass, 4 skipped)
   and `npm run build` all pass
 - `npm run lint` is **red**: 6,929 Prettier errors, mostly CRLF line endings
   committed in `app-map-explore-today.js`, `app-weather.js` and

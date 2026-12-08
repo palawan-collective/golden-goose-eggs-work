@@ -15,14 +15,16 @@
       {
         id: "identity",
         type: "identity",
-        eyebrow: "WELCOME TO SAN VICENTE",
-        title: "Are you visiting or do you live here?",
-        subtitle: "We’ll shape SANVIC around the way you know the coast.",
-        note: "No email, no account — just this device. Shown to other travelers when you join a plan or share a photo.",
+        // Terse: one headline, two choices, nothing else. The partners asked
+        // for this by name — no subtitle, no name field, no fine print, no
+        // "choose one", no descriptions. Set `terse: false` above to bring the
+        // long version back from the config.
+        terse: true,
+        title: "Welcome to San Vicente",
         skipLabel: "Skip for now",
         options: [
-          { id: "visitor", label: "I’m visiting", note: "Beaches, stays, tours and the essentials.", value: "visitor", tags: [], icon: "luggage", nextAction: "discover:all" },
-          { id: "local", label: "I live here", note: "Local events, new places and nearby moments.", value: "local", tags: [], icon: "house", nextAction: "discover:all" },
+          { id: "visitor", label: "Traveler", value: "visitor", tags: [], icon: "luggage", nextAction: "discover:all" },
+          { id: "local", label: "Local", value: "local", tags: [], icon: "house", nextAction: "discover:all" },
         ],
       },
       {
@@ -85,9 +87,24 @@
       if (error || !data || !data.value) return;
       const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
       if (parsed && Array.isArray(parsed.steps) && parsed.steps.length) {
-        config = { enabled: parsed.enabled !== false, steps: parsed.steps };
+        config = { enabled: parsed.enabled !== false, steps: parsed.steps.map(cleanFirstStep) };
       }
     } catch (_) {}
+  }
+
+  // A saved onboarding from before the partners' cut still carries the old
+  // question, subtitle, name note and option descriptions. Those are dropped
+  // once (keeping the destinations each choice led to), and admin edits made
+  // afterwards are respected because they will carry `terse` from now on.
+  function cleanFirstStep(step, index) {
+    if (index !== 0 || !step || step.type !== "identity" || step.terse !== undefined) return step;
+    const base = JSON.parse(JSON.stringify(DEFAULT_CONFIG.steps[0]));
+    const previous = Array.isArray(step.options) ? step.options : [];
+    base.options = base.options.map((option, i) => {
+      const old = previous[i];
+      return old && old.nextAction ? Object.assign({}, option, { nextAction: old.nextAction }) : option;
+    });
+    return base;
   }
 
   function validProfile(p) {
@@ -143,6 +160,14 @@
       .entry-next{border:0;border-radius:999px;min-height:48px;padding:0 24px;background:linear-gradient(135deg,var(--sand,#e8dcc8),var(--limestone,#c4a882));color:var(--charcoal-deep,#020e26);font:inherit;font-weight:700;cursor:pointer}
       .entry-next:disabled{opacity:.45;cursor:not-allowed}
       .entry-count{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.7);font-weight:700}
+      /* Terse first screen: the partners' cut. One line, two choices. */
+      .entry-title-welcome{font-size:clamp(2.1rem,7.2vw,3.1rem);line-height:1.02;text-align:center;margin:14px 0 6px;color:#f6fbfd}
+      .entry-options-terse{grid-template-columns:1fr;gap:12px;margin-top:16px}
+      .entry-option-terse{min-height:82px;justify-content:center;padding:18px 16px;border-radius:22px;gap:14px;background:rgba(255,255,255,.05)}
+      .entry-option-terse .entry-ico{width:40px;height:40px;border-radius:14px}
+      .entry-option-terse .entry-copy{min-width:0;text-align:center}
+      .entry-option-terse strong{font-size:1.18rem;font-weight:500;letter-spacing:.2em;text-transform:uppercase}
+      .entry-option-terse:has(input:focus-visible){outline:2px solid #65e1d1;outline-offset:2px}
       @media(min-width:700px){.entry-options{grid-template-columns:1fr 1fr}.sanvic-entry-inner{padding:32px}}
     `;
     document.head.appendChild(s);
@@ -212,7 +237,8 @@
     const isFirst = state.step === 0;
     const isLast = state.step === steps().length - 1;
     const progress = steps().map((_, i) => `<span data-on="${i <= state.step ? "true" : "false"}"></span>`).join("");
-    const nameBlock = s.type === "identity"
+    const terse = s.type === "identity" && s.terse !== false;
+    const nameBlock = s.type === "identity" && !terse && s.askName !== false
       ? `<div class="entry-field"><label class="entry-label" for="entryName">What should we call you?</label><input class="entry-name" id="entryName" name="nickname" autocomplete="nickname" maxlength="32" required aria-describedby="entryNameHelp entryNameError" placeholder="e.g. Dave" value="${esc(state.nickname)}"><div class="entry-error" id="entryNameError" aria-live="polite"></div><p class="entry-note" id="entryNameHelp">${esc(s.note || "No email, no account — just this device.")}</p></div>`
       : "";
     const choices = opts.map((o, i) => {
@@ -221,7 +247,7 @@
       const checked = s.type === "identity" ? state.answers.identityValue === o.value
         : s.type === "multi" ? (state.answers.feels || []).includes(o.value)
         : state.answers.beginValue === o.value;
-      return `<label class="entry-option"><input type="${type}" name="${name}" value="${esc(o.value || o.id)}" data-index="${i}" ${checked ? "checked" : ""}><span class="entry-ico" aria-hidden="true">${icon(o.icon)}</span><span class="entry-copy"><strong>${esc(o.label)}</strong>${o.note ? `<small>${esc(o.note)}</small>` : ""}</span></label>`;
+      return `<label class="entry-option${terse ? " entry-option-terse" : ""}"><input type="${type}" name="${name}" value="${esc(o.value || o.id)}" data-index="${i}" ${checked ? "checked" : ""}><span class="entry-ico" aria-hidden="true">${icon(o.icon, terse ? 22 : 18)}</span><span class="entry-copy"><strong>${esc(o.label)}</strong>${!terse && o.note ? `<small>${esc(o.note)}</small>` : ""}</span></label>`;
     }).join("");
     const count = (state.answers.feels || []).length;
     const countLine = s.type === "multi"
@@ -232,11 +258,11 @@
       <div class="sanvic-entry-top"><div class="sanvic-entry-brand">SANVIC</div><button type="button" class="entry-close" id="entryClose" aria-label="Close onboarding">${icon("x", 18)}</button></div>
       <div class="entry-progress" aria-hidden="true">${progress}</div>
       <form id="entryForm">
-        ${s.eyebrow ? `<p class="entry-kicker">${esc(s.eyebrow)}</p>` : ""}
-        <h1 class="entry-title" id="entryTitle">${esc(s.title)}</h1>
-        ${s.subtitle ? `<p class="entry-sub">${esc(s.subtitle)}</p>` : ""}
+        ${!terse && s.eyebrow ? `<p class="entry-kicker">${esc(s.eyebrow)}</p>` : ""}
+        <h1 class="entry-title${terse ? " entry-title-welcome" : ""}" id="entryTitle">${esc(s.title)}</h1>
+        ${!terse && s.subtitle ? `<p class="entry-sub">${esc(s.subtitle)}</p>` : ""}
         ${nameBlock}
-        <fieldset style="border:0;padding:0;margin:0"><legend class="entry-label" style="margin-bottom:8px">${s.type === "identity" ? "CHOOSE ONE" : s.type === "multi" ? "CHOOSE 4" : "CHOOSE ONE"}</legend><div class="entry-options">${choices}</div></fieldset>
+        <fieldset style="border:0;padding:0;margin:0">${terse ? "" : `<legend class="entry-label" style="margin-bottom:8px">${s.type === "identity" ? "CHOOSE ONE" : s.type === "multi" ? "CHOOSE 4" : "CHOOSE ONE"}</legend>`}<div class="entry-options${terse ? " entry-options-terse" : ""}">${choices}</div></fieldset>
         ${countLine}
         <div class="entry-footer"><button type="button" class="entry-skip" id="entrySkip">${esc(s.skipLabel || "Skip for now")}</button><button type="submit" class="entry-next" id="entryNext">${esc(submitLabel)}</button></div>
       </form>`;
@@ -248,6 +274,10 @@
     if (nameInput) {
       nameInput.addEventListener("input", () => { state.nickname = nameInput.value; const err = document.getElementById("entryNameError"); if (err) { err.textContent = ""; nameInput.removeAttribute("aria-invalid"); } });
       nameInput.addEventListener("blur", () => { if (!nameInput.value.trim()) { nameInput.setAttribute("aria-invalid", "true"); const err = document.getElementById("entryNameError"); if (err) err.textContent = "Please enter a name."; } });
+    }
+    if (terse) {
+      const nextBtn = document.getElementById("entryNext");
+      if (nextBtn) nextBtn.disabled = !state.answers.identityValue;
     }
     form.querySelectorAll('input[type="checkbox"], input[type="radio"]').forEach((el) => {
       el.addEventListener("change", () => {
@@ -277,16 +307,18 @@
       const btn = document.getElementById("entryNext");
       if (btn) btn.disabled = true;
       if (s.type === "identity") {
-        const name = nameInput ? nameInput.value.trim() : "";
-        if (!name) {
-          nameInput.setAttribute("aria-invalid", "true");
-          const err = document.getElementById("entryNameError");
-          if (err) err.textContent = "Please enter a name.";
-          nameInput.focus();
-          if (btn) btn.disabled = false;
-          return;
+        if (nameInput) {
+          const name = nameInput.value.trim();
+          if (!name) {
+            nameInput.setAttribute("aria-invalid", "true");
+            const err = document.getElementById("entryNameError");
+            if (err) err.textContent = "Please enter a name.";
+            nameInput.focus();
+            if (btn) btn.disabled = false;
+            return;
+          }
+          state.nickname = name;
         }
-        state.nickname = name;
         if (!state.answers.identityValue) {
           const first = form.querySelector('input[name="audience"]');
           if (first) state.answers.identityValue = first.value;

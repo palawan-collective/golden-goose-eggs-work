@@ -17,7 +17,7 @@ data"):
 | `npm ci`              | 348 packages                                                  |
 | `npm run lint`        | ✗ 6,929 Prettier errors (CRLF in two app scripts + one test), 2 `react-refresh` warnings |
 | `npx tsc --noEmit`    | clean                                                         |
-| `npm test`            | 116 assertions: 112 pass, 4 skipped (no DOMParser), 0 fail    |
+| `npm test`            | 119 assertions: 115 pass, 4 skipped (no DOMParser), 0 fail    |
 | `npm run build`       | succeeds (Nitro → `.output/`)                                 |
 | `npx prettier --check .` | ✗ 13 files (same line-ending drift)                        |
 
@@ -33,7 +33,7 @@ with the publishable key, and the Backoffice works without a login.
 
 | | Surface | Status | What it is |
 |---|---|---|---|
-| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 29,841 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
+| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 29,873 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
 | **`src/`** | React 19 + TanStack Start shell. | **Development only** under the current `vercel.json`. | `/` redirect into the static client, the shadcn scaffolding, the Tala dev endpoint. |
 
 If a task is about what a visitor sees, the answer is in `public/site/`.
@@ -76,6 +76,16 @@ passcode page any more.
   nothing and names the stop to pin. Data is one `site_settings` row,
   `getting_around`; rules and tests live in `transport-model.js`,
   `transport-map.js` and `tests/getting-around.test.cjs`.
+- **2026-12-06 (welcome screen):** the business partners cut the first-run
+  screen down to **"Welcome to San Vicente"** and two buttons, **Traveler** /
+  **Local**. Gone: the question headline, the subtitle, the "what should we
+  call you" field with its fine print, the CHOOSE ONE label and both option
+  descriptions. Steps 2 (pick four moments) and 3 (where to begin) are
+  unchanged. The name is no longer collected, so greetings stay generic and
+  joining a plan asks for a name on its own. `terse: true` on the identity
+  step drives this, and `cleanFirstStep` drops the old copy from an already
+  saved `entry_flow_v2` row once, keeping the destinations behind each
+  choice. `tests/entry-flow.test.cjs` pins it.
 - **2026-12-06 (Puerto Princesa):** San Jose Terminal in Puerto Princesa is
   pinned (9.783741, 118.745099, from OSM's San Jose Bus Terminal) and two
   runs are added, both ways: **Port Barton ↔ Puerto Princesa van** (141.7 km,
