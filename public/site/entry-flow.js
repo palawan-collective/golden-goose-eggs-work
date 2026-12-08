@@ -6,8 +6,12 @@
   const KEY = "sanvic_entry_v1";
   const CONFIG_KEY = "entry_flow_v2";
   const VERSION = 3;
-  // Locked by the partners: profiling needs exactly four selections.
+  // Only used if a multi-choice step is added again in the Backoffice; the
+  // partners' profiling step itself was retired, so nothing ships with it.
   const MULTI_REQUIRED = 4;
+  // Steps the partners asked to take off the site. Kept as ids so a saved
+  // `entry_flow_v2` row from before the cut cannot bring them back.
+  const RETIRED_STEPS = ["feels", "begin"];
 
   const DEFAULT_CONFIG = {
     enabled: true,
@@ -25,39 +29,6 @@
         options: [
           { id: "visitor", label: "Traveler", value: "visitor", tags: [], icon: "luggage", nextAction: "discover:all" },
           { id: "local", label: "Local", value: "local", tags: [], icon: "house", nextAction: "discover:all" },
-        ],
-      },
-      {
-        id: "feels",
-        type: "multi",
-        eyebrow: "WELCOME TO SAN VICENTE",
-        title: "Where do you see yourself tomorrow at 3pm?",
-        subtitle: "Pick four little moments. There’s no wrong kind of day.",
-        min: 4,
-        max: 4,
-        options: [
-          { id: "island", label: "Island hopping", note: "A day on the water.", value: "island", tags: ["island", "social", "pulse"], icon: "sailboat", nextAction: "discover:islands" },
-          { id: "beach", label: "Beach and hammock", note: "Nothing urgent. Just the coast.", value: "beach", tags: ["quiet", "beach", "slow"], icon: "palmtree", nextAction: "discover:beaches" },
-          { id: "food", label: "Eat somewhere special", note: "Fresh catches and tables worth finding.", value: "food", tags: ["food", "local"], icon: "utensils", nextAction: "discover:food" },
-          { id: "localspots", label: "Explore local spots", note: "Find the places people return to.", value: "localspots", tags: ["explore", "hidden"], icon: "compass", nextAction: "discover:stops" },
-          { id: "active", label: "Surf or get active", note: "Move with the water and the morning.", value: "active", tags: ["surf", "adventure", "sport"], icon: "waves", nextAction: "discover:sport" },
-          { id: "tonight", label: "See what’s happening tonight", note: "Music, gatherings and shared tables.", value: "tonight", tags: ["social", "pulse", "nightlife"], icon: "music", nextAction: "pulse" },
-        ],
-      },
-      {
-        id: "begin",
-        type: "single",
-        eyebrow: "WELCOME TO SAN VICENTE",
-        title: "Where should we begin?",
-        subtitle: "Pick a starting point and we’ll take you there.",
-        buttonLabel: "Show me San Vicente",
-        options: [
-          { id: "restos", label: "Best restaurants nearby", note: "Start with food close to you.", value: "restos", tags: ["food"], icon: "utensils", nextAction: "discover:food" },
-          { id: "longbeach", label: "Local spots along Long Beach", note: "Follow the coast at your own pace.", value: "longbeach", tags: ["beach", "local"], icon: "map-pin", nextAction: "discover:beaches" },
-          { id: "boats", label: "Islands and boat tours", note: "Find your way onto the water.", value: "boats", tags: ["island", "boat"], icon: "sailboat", nextAction: "discover:islands" },
-          { id: "quiet", label: "Quiet beaches", note: "A softer stretch of sand.", value: "quiet", tags: ["quiet", "beach"], icon: "palmtree", nextAction: "discover:beaches" },
-          { id: "cafes", label: "Cafés and sunset drinks", note: "Stay for the changing light.", value: "cafes", tags: ["food", "sunset"], icon: "coffee", nextAction: "discover:food" },
-          { id: "surprise", label: "Surprise me", note: "Let curiosity choose the first stop.", value: "surprise", tags: ["explore"], icon: "sparkles", nextAction: "discover:all" },
         ],
       },
     ],
@@ -87,7 +58,7 @@
       if (error || !data || !data.value) return;
       const parsed = typeof data.value === "string" ? JSON.parse(data.value) : data.value;
       if (parsed && Array.isArray(parsed.steps) && parsed.steps.length) {
-        config = { enabled: parsed.enabled !== false, steps: parsed.steps.map(cleanFirstStep) };
+        config = { enabled: parsed.enabled !== false, steps: cleanSteps(parsed.steps) };
       }
     } catch (_) {}
   }
@@ -110,12 +81,27 @@
   // The Backoffice loads the saved steps straight into its draft; without this
   // it would save the old first screen back and the clean-up would re-run on
   // every load, quietly undoing the partners' edits.
+  // A saved flow from before the cut still carries the pick-four step and the
+  // where-to-begin step. They are dropped here, so the first visit is the one
+  // welcome screen and nothing else. Steps the partners add later keep their
+  // own ids and are left alone.
+  function cleanSteps(list) {
+    const out = [];
+    list.forEach((s) => {
+      if (!s || RETIRED_STEPS.indexOf(s.id) !== -1) return;
+      out.push(cleanFirstStep(s, out.length));
+    });
+    return out.length ? out : JSON.parse(JSON.stringify(DEFAULT_CONFIG.steps));
+  }
   window.sanvicCleanEntrySteps = function (steps) {
-    return Array.isArray(steps) ? steps.map(cleanFirstStep) : steps;
+    return Array.isArray(steps) ? cleanSteps(steps) : steps;
   };
 
   function validProfile(p) {
-    return p && p.profileVersion === VERSION && p.identity && p.begin;
+    // Only the identity answer exists now: a saved `begin` is optional, or a
+    // returning visitor who answered the old three-step flow would be asked
+    // all over again.
+    return p && p.profileVersion === VERSION && p.identity;
   }
   function shouldShow() {
     const params = new URLSearchParams(location.search);
@@ -171,6 +157,7 @@
       .entry-skip{border:0;background:transparent;color:rgba(255,255,255,.5);font:inherit;font-weight:600;cursor:pointer;padding:10px 4px;min-height:44px}
       .entry-next{border:0;border-radius:999px;min-height:48px;padding:0 24px;background:linear-gradient(135deg,var(--sand,#e8dcc8),var(--limestone,#c4a882));color:var(--charcoal-deep,#020e26);font:inherit;font-weight:700;cursor:pointer}
       .entry-next:disabled{opacity:.45;cursor:not-allowed}
+      .entry-footer-terse{justify-content:flex-end;border-top:0;padding-top:4px}
       .entry-count{font-size:.72rem;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,255,255,.7);font-weight:700}
       /* Terse first screen: the partners' cut. One line, two choices. */
       .entry-title-welcome{font-size:clamp(2.1rem,7.2vw,3.1rem);line-height:1.02;text-align:center;margin:14px 0 6px;color:#f6fbfd}
@@ -250,7 +237,9 @@
     const opts = Array.isArray(s.options) ? s.options : [];
     const isFirst = state.step === 0;
     const isLast = state.step === steps().length - 1;
-    const progress = steps().map((_, i) => `<span data-on="${i <= state.step ? "true" : "false"}"></span>`).join("");
+    const progress = steps()
+      .map((_, i) => `<span data-on="${i <= state.step ? "true" : "false"}"></span>`)
+      .join("");
     const terse = s.type === "identity" && s.terse !== false;
     const nameBlock = s.type === "identity" && !terse && s.askName !== false
       ? `<div class="entry-field"><label class="entry-label" for="entryName">What should we call you?</label><input class="entry-name" id="entryName" name="nickname" autocomplete="nickname" maxlength="32" required aria-describedby="entryNameHelp entryNameError" placeholder="e.g. Dave" value="${esc(state.nickname)}"><div class="entry-error" id="entryNameError" aria-live="polite"></div><p class="entry-note" id="entryNameHelp">${esc(s.note || "No email, no account — just this device.")}</p></div>`
@@ -267,10 +256,15 @@
     const countLine = s.type === "multi"
       ? `<div class="entry-count" aria-live="polite">${count}/${MULTI_REQUIRED} chosen · ${count === MULTI_REQUIRED ? "ready to continue" : "choose " + (MULTI_REQUIRED - count) + " more"}</div>`
       : "";
-    const submitLabel = isLast ? (s.buttonLabel || "Show me San Vicente") : "Continue";
+    // With the profiling step retired this screen is first and last at once.
+    const submitLabel = isLast ? (s.buttonLabel || (isFirst ? "Continue" : "Show me San Vicente")) : "Continue";
+    // A single step does not need a progress bar, and the close cross already
+    // offers the way out that Skip used to.
+    const showProgress = steps().length > 1;
+    const skipButton = terse ? "" : `<button type="button" class="entry-skip" id="entrySkip">${esc(s.skipLabel || "Skip for now")}</button>`;
     w.innerHTML = `
       <div class="sanvic-entry-top"><div class="sanvic-entry-brand">SANVIC</div><button type="button" class="entry-close" id="entryClose" aria-label="Close onboarding">${icon("x", 18)}</button></div>
-      <div class="entry-progress" aria-hidden="true">${progress}</div>
+      ${showProgress ? `<div class="entry-progress" style="grid-template-columns:repeat(${steps().length},1fr)" aria-hidden="true">${progress}</div>` : ""}
       <form id="entryForm">
         ${!terse && s.eyebrow ? `<p class="entry-kicker">${esc(s.eyebrow)}</p>` : ""}
         <h1 class="entry-title${terse ? " entry-title-welcome" : ""}" id="entryTitle">${esc(s.title)}</h1>
@@ -278,11 +272,12 @@
         ${nameBlock}
         <fieldset style="border:0;padding:0;margin:0">${terse ? "" : `<legend class="entry-label" style="margin-bottom:8px">${s.type === "identity" ? "CHOOSE ONE" : s.type === "multi" ? "CHOOSE 4" : "CHOOSE ONE"}</legend>`}<div class="entry-options${terse ? " entry-options-terse" : ""}">${choices}</div></fieldset>
         ${countLine}
-        <div class="entry-footer"><button type="button" class="entry-skip" id="entrySkip">${esc(s.skipLabel || "Skip for now")}</button><button type="submit" class="entry-next" id="entryNext">${esc(submitLabel)}</button></div>
+        <div class="entry-footer${terse ? " entry-footer-terse" : ""}">${skipButton}<button type="submit" class="entry-next" id="entryNext">${esc(submitLabel)}</button></div>
       </form>`;
 
     document.getElementById("entryClose").onclick = () => { if (dialog) { dialog.returnValue = "skip"; dialog.close(); } };
-    document.getElementById("entrySkip").onclick = () => { if (dialog) { dialog.returnValue = "skip"; dialog.close(); } };
+    const skipEl = document.getElementById("entrySkip");
+    if (skipEl) skipEl.onclick = () => { if (dialog) { dialog.returnValue = "skip"; dialog.close(); } };
     const form = document.getElementById("entryForm");
     const nameInput = document.getElementById("entryName");
     if (nameInput) {
@@ -361,7 +356,11 @@
     const tags = [];
     feels.forEach((o) => (o.tags || []).forEach((t) => { if (!tags.includes(t)) tags.push(t); }));
     let begin = null;
-    for (const st of steps()) for (const o of (st.options || [])) if ((o.value || o.id) === state.answers.beginValue) begin = o;
+    let identityOption = null;
+    for (const st of steps()) for (const o of (st.options || [])) {
+      if ((o.value || o.id) === state.answers.beginValue) begin = o;
+      if (st.type === "identity" && (o.value || o.id) === state.answers.identityValue) identityOption = o;
+    }
     const identity = state.answers.identityValue === "local" ? "local" : "visitor";
     return {
       profileVersion: VERSION,
@@ -371,7 +370,7 @@
       feels: state.answers.feels || [],
       begin: state.answers.beginValue || "",
       vibeTags: tags,
-      nextAction: (begin && begin.nextAction) || "discover:all",
+      nextAction: (begin && begin.nextAction) || (identityOption && identityOption.nextAction) || "discover:all",
       enteredAt: new Date().toISOString(),
     };
   }

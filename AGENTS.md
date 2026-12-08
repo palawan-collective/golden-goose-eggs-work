@@ -68,8 +68,10 @@ Never commit a secret key or the database password. Never give a secret a
 - **Prettier ignores** `public/site/index.html`, `barangays.geojson.js`,
   `supabase/`, `vercel.json` and several app scripts (see `.prettierignore`).
   Formatting is not a reason to rewrite those files.
-- **First-visit onboarding is ON** (`DEFAULT_CONFIG.enabled = true` in
-  `entry-flow.js`, four required multi-selects). Steps and answers live in
+- **First-visit onboarding is one screen** (`DEFAULT_CONFIG.enabled = true` in
+  `entry-flow.js`): "Welcome to San Vicente" and Traveler / Local, then the app.
+  The pick-four and where-to-begin steps were retired by the partners; the ids
+  `feels` and `begin` are dropped from any saved flow. Steps and answers live in
   `site_settings.entry_flow_v2`; edit them in Backoffice → Onboarding.
 - **Getting around is one settings row.** Terminals and timetables live in
   `site_settings.getting_around` (JSON); `transport-model.js` holds the pure

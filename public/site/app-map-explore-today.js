@@ -3511,10 +3511,9 @@ function generateNewPick() {
   } catch (_) {}
   const selected = prof && Array.isArray(prof.vibes) ? prof.vibes.map(String) : [];
   if (selected.length !== 4) {
-    toast(
-      'Choose 4 vibes on Today first (the "Choose your vibes" button) — then new picks come through.',
-    );
-    openMyVibes();
+    // Nothing sets a four-vibe profile any more; Explore is the honest door.
+    toast("Explore shows every place on the coast — browse it and pick from there.");
+    if (typeof window.openTodayBrowse === "function") window.openTodayBrowse();
     return;
   }
   const pool = todayPickPool();
@@ -3743,18 +3742,23 @@ function renderTodayContent() {
     : `
     <article id="today-pick-card" class="today-card">
       <div class="today-kicker">Your day</div>
-      <p class="today-lede">Tell us what you are into and this fills with places chosen for you.</p>
+      <p class="today-lede">Every place on the coast, in one list — no quiz, no sign-up.</p>
       <div class="today-path">
-        <div class="today-node" role="button" tabindex="0" style="cursor:pointer" onclick="openMyVibes()">
-          <div class="tnode-label">Choose your vibes</div>
-          <div class="tnode-sub">A few quick taps — then this is yours</div>
+        <div class="today-node" role="button" tabindex="0" style="cursor:pointer" onclick="openTodayBrowse()">
+          <div class="tnode-label">Browse everything</div>
+          <div class="tnode-sub">All places, all areas</div>
         </div>
       </div>
     </article>`;
-  // The questionnaire is the source, so let the visitor reopen it from here.
-  window.openMyVibes = function () {
-    if (typeof window.openSanvicWelcome === "function") window.openSanvicWelcome();
+  // The vibes quiz was retired with the partners' cut, so this card opens
+  // Explore instead of a questionnaire that no longer asks about vibes.
+  window.openTodayBrowse = function () {
+    try {
+      if (typeof dockNav === "function") dockNav("discover");
+    } catch (_) {}
   };
+  // Kept as an alias: the fresh-picks guard still calls it.
+  window.openMyVibes = window.openTodayBrowse;
   const happening = `
     <article class="today-card">
       <div class="today-kicker">Happening today</div>
@@ -3908,11 +3912,11 @@ function refreshTodayPicks() {
     `
     : `
       <div class="today-kicker">Your day</div>
-      <p class="today-lede">Tell us what you are into and this fills with places chosen for you.</p>
+      <p class="today-lede">Every place on the coast, in one list — no quiz, no sign-up.</p>
       <div class="today-path">
-        <div class="today-node" role="button" tabindex="0" style="cursor:pointer" onclick="openMyVibes()">
-          <div class="tnode-label">Choose your vibes</div>
-          <div class="tnode-sub">A few quick taps — then this is yours</div>
+        <div class="today-node" role="button" tabindex="0" style="cursor:pointer" onclick="openTodayBrowse()">
+          <div class="tnode-label">Browse everything</div>
+          <div class="tnode-sub">All places, all areas</div>
         </div>
       </div>
     `;
