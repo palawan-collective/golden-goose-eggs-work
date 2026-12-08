@@ -405,7 +405,13 @@
       if (!r.error && r.data && r.data.value) {
         var parsed = typeof r.data.value === "string" ? JSON.parse(r.data.value) : r.data.value;
         if (parsed && Array.isArray(parsed.steps)) {
-          entryDraft = { enabled: parsed.enabled !== false, steps: parsed.steps };
+          // Same one-time clean-up the onboarding runs, so editing and saving
+          // here keeps the partners' trimmed first screen instead of reviving
+          // the old question and name field.
+          var steps = typeof window.sanvicCleanEntrySteps === "function"
+            ? window.sanvicCleanEntrySteps(parsed.steps)
+            : parsed.steps;
+          entryDraft = { enabled: parsed.enabled !== false, steps: steps };
         }
       }
     } catch (_) {}

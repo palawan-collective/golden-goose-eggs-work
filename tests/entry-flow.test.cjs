@@ -64,3 +64,15 @@ test("an older saved onboarding gets the same cut, once", () => {
   assert.match(source, /step\.terse !== undefined/);
   assert.match(source, /index !== 0/);
 });
+
+test("the onboarding card scrolls on a small phone", () => {
+  const src = read("entry-flow.js");
+  // `100dvh` alone left older phones with no height limit at all, so the card
+  // grew past the screen, was centred off the top, and could not scroll.
+  assert.match(src, /max-height:calc\(100vh - 24px\)/, "a vh fallback ships first");
+  assert.match(src, /max-height:calc\(100dvh - 24px\)/, "and dvh wins where it is understood");
+  assert.match(src, /align-items:flex-start/, "the card starts at the top, not centred off-screen");
+  assert.match(src, /overflow-y:auto/, "the card is the scroll container");
+  assert.match(src, /-webkit-overflow-scrolling:touch/);
+  assert.match(src, /safe-area-inset-bottom/, "the last row clears the home bar");
+});

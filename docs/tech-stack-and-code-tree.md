@@ -23,7 +23,7 @@ One repository, **two surfaces**, and only one of them is in the deploy.
 
 | Surface                                               | Path           | Status                                                                                                        |
 | ----------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------- |
-| **The product** — vanilla-JS single page              | `public/site/` | Live. All real work happens here. 29,873 lines, no build step.                                                |
+| **The product** — vanilla-JS single page              | `public/site/` | Live. All real work happens here. 29,893 lines, no build step.                                                |
 | **React/TanStack shell** (SSR, `/`, `/api/tala-chat`) | `src/`         | Development only under the current `vercel.json`. Not built, not served in production. Used by `npm run dev`. |
 
 The product is **static files with no build step**. The app scripts and
@@ -112,7 +112,7 @@ index.html
 │   11. welcome-page.js          editorial welcome after the logo intro (161 ln)
 │   12. getting-around.js        Getting around sheet + Backoffice tab (1,099 ln)
 │   13. app-pulse-admin-my-sanvic-hunt.js  moderation, My Sanvic, the Hunt (1,528 ln)
-│   14. admin-studio.js          Backoffice UI, overrides window.openAdminPanel (3,325 ln)
+│   14. admin-studio.js          Backoffice UI, overrides window.openAdminPanel (3,333 ln)
 │   15. kmz-import.js            KMZ upload UI (526 ln)
 ├─ explore-ux.css                (2,039 ln)
 └─ admin-ux.css                  (1,914 ln)
@@ -152,7 +152,7 @@ Three files that were present but never loaded have been removed:
 
 ```
 golden-goose-eggs-work/
-├── public/site/                    # ★ THE PRODUCT — static, no build step, 29,873 lines
+├── public/site/                    # ★ THE PRODUCT — static, no build step, 29,893 lines
 │   ├── index.html        2,682 ln  # every screen's markup + the design system CSS
 │   ├── app-core.js         265 ln  # data, samples policy, live-data state
 │   ├── app-map-explore-today.js 4,080 ln # identity, taxonomy + icons, map, Today, Explore, Pulse Now
@@ -161,14 +161,14 @@ golden-goose-eggs-work/
 │   ├── app-backoffice.js 1,411 ln  # the in-app Backoffice panel
 │   ├── app-place-details.js 3,201 ln # place sheet + Backoffice editors (incl. Welcome page)
 │   ├── app-pulse-admin-my-sanvic-hunt.js 1,528 ln # moderation, My Sanvic, the Hunt
-│   ├── admin-studio.js   3,325 ln  # Backoffice UI (overrides openAdminPanel)
+│   ├── admin-studio.js   3,333 ln  # Backoffice UI (overrides openAdminPanel)
 │   ├── admin-model.js      447 ln  # Backoffice rules: publishing, validation (unit-tested)
 │   ├── transport-model.js 1,004 ln # six services, real pins + OSM road lines (unit-tested, pure)
 │   ├── transport-map.js    239 ln  # route lines on the main map: road solid, straight guide dashed, honest popups
 │   ├── kmz-import.js       526 ln  # KMZ/KML upload + preview (points only, folder→category/barangay, in-file dups)
 │   ├── welcome-page.js     161 ln  # editorial welcome after the splash; config in site_settings.welcome_page
 │   ├── getting-around.js 1,327 ln  # Getting around sheet, Today "Departing soon", stop picker, map picker
-│   ├── entry-flow.js       409 ln  # first-visit onboarding (native dialog, admin-editable) — ON
+│   ├── entry-flow.js       455 ln  # first-visit onboarding (native dialog, admin-editable) — ON
 │   ├── personalize.js      129 ln  # locale, units, preferences
 │   ├── explore-model.js    258 ln  # Explore filtering/sorting (unit-tested, pure)
 │   ├── pulse-demo-content.js 73 ln # Pulse seed content
@@ -237,10 +237,10 @@ golden-goose-eggs-work/
 └── README.md · AGENTS.md · HANDOFF.md · THIRD-PARTY-NOTICES.md
 ```
 
-Totals: **29,873 lines** in `public/site` (23,238 JS + 3,953 CSS + 2,682 HTML;
+Totals: **29,893 lines** in `public/site` (23,258 JS + 3,953 CSS + 2,682 HTML;
 `barangays.geojson.js` is minified and excluded), **26 TypeScript files**
 (2,294 lines) in `src`, **381 lines** of Tala server code, **33 migrations**,
-**16 test files** (2,858 lines including support).
+**16 test files** (2,870 lines including support).
 
 ---
 
