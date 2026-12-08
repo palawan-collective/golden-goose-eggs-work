@@ -69,7 +69,7 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 | Language             | Where it's used                                                         | Size                               |
 | -------------------- | ----------------------------------------------------------------------- | ---------------------------------- |
-| **JavaScript**       | `public/site/` — map, Explore, Pulse, Today, Backoffice, KMZ, transport | 20 app files; 23,261 lines         |
+| **JavaScript**       | `public/site/` — map, Explore, Pulse, Today, Backoffice, KMZ, transport | 20 app files; 23,338 lines         |
 | **HTML**             | `public/site/index.html` — every screen's markup + the design system    | 1 file, 2,682 lines                |
 | **CSS**              | inline `<style>` in `index.html`, `explore-ux.css`, `admin-ux.css`      | 3,953 lines in the two stylesheets |
 | **TypeScript / TSX** | React dev shell, Tala server, KMZ parser                                | 26 files, 2,294 lines              |
@@ -117,7 +117,7 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 - **npm**, Node 20+ (verified on 22.22.3)
 - **ESLint 9** + **Prettier 3**
-- **`node --test`** — 16 test files, 120 tests, no framework
+- **`node --test`** — 16 test files, 122 tests, no framework
 - **Vercel** — static `public/site` + one function; no framework, no build step
 
 ---
@@ -126,7 +126,7 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 ```
 golden-goose-eggs-work/
-├── public/site/                     # THE PRODUCT — static, 29,896 lines, no build
+├── public/site/                     # THE PRODUCT — static, 29,973 lines, no build
 │   ├── index.html      2,682 ln     # every screen's markup + the design system CSS
 │   ├── app-core.js       265 ln     # data, samples policy, live-data state
 │   ├── app-map-explore-today.js 4,080 ln  # identity, taxonomy + icons, map, Today, Explore, Pulse Now
@@ -138,7 +138,7 @@ golden-goose-eggs-work/
 │   ├── admin-studio.js 3,325 ln     # Backoffice UI (overrides openAdminPanel)
 │   ├── admin-model.js    447 ln     # Backoffice rules (pure, unit-tested)
 │   ├── transport-model.js 1,004 ln  # six services, real pins + OSM road lines (pure, unit-tested)
-│   ├── transport-map.js  239 ln     # route lines on the main map (road solid, guide dashed)
+│   ├── transport-map.js  316 ln     # route lines on the main map + the bar that clears them
 │   ├── explore-model.js  258 ln     # Explore filtering/sorting (pure, unit-tested)
 │   ├── kmz-import.js     526 ln     # KMZ/KML upload + preview
 │   ├── welcome-page.js   161 ln     # editorial welcome after the splash (site_settings.welcome_page)
