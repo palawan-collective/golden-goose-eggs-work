@@ -69,7 +69,7 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 | Language             | Where it's used                                                         | Size                               |
 | -------------------- | ----------------------------------------------------------------------- | ---------------------------------- |
-| **JavaScript**       | `public/site/` — map, Explore, Pulse, Today, Backoffice, KMZ, transport | 20 app files; 23,258 lines         |
+| **JavaScript**       | `public/site/` — map, Explore, Pulse, Today, Backoffice, KMZ, transport | 20 app files; 23,261 lines         |
 | **HTML**             | `public/site/index.html` — every screen's markup + the design system    | 1 file, 2,682 lines                |
 | **CSS**              | inline `<style>` in `index.html`, `explore-ux.css`, `admin-ux.css`      | 3,953 lines in the two stylesheets |
 | **TypeScript / TSX** | React dev shell, Tala server, KMZ parser                                | 26 files, 2,294 lines              |
@@ -126,7 +126,7 @@ TanStack app in `src/` is a development shell — `vercel.json` does not build i
 
 ```
 golden-goose-eggs-work/
-├── public/site/                     # THE PRODUCT — static, 29,893 lines, no build
+├── public/site/                     # THE PRODUCT — static, 29,896 lines, no build
 │   ├── index.html      2,682 ln     # every screen's markup + the design system CSS
 │   ├── app-core.js       265 ln     # data, samples policy, live-data state
 │   ├── app-map-explore-today.js 4,080 ln  # identity, taxonomy + icons, map, Today, Explore, Pulse Now
@@ -143,7 +143,7 @@ golden-goose-eggs-work/
 │   ├── kmz-import.js     526 ln     # KMZ/KML upload + preview
 │   ├── welcome-page.js   161 ln     # editorial welcome after the splash (site_settings.welcome_page)
 │   ├── getting-around.js 1,327 ln   # Getting around sheet, Today "Departing soon" + Backoffice tab
-│   ├── entry-flow.js     441 ln     # first visit: "Welcome to San Vicente" + Traveler/Local, ON
+│   ├── entry-flow.js     454 ln     # first visit: "Welcome to San Vicente" + Traveler/Local, ON
 │   ├── personalize.js    129 ln     # locale, units, preferences
 │   ├── pulse-demo-content.js 73 ln  # Pulse seed content
 │   ├── supabase-config.js 26 ln     # `sb` client + loads three experience modules
@@ -323,7 +323,8 @@ Working toward a public launch.
   and the Today card counts down to the next departure. The Backoffice →
   Getting around tab edits terminals, services, times, stops and pins (no
   deploy)
-- First-visit onboarding is on and admin-editable (`enabled: true` in
+- First visit is one screen — "Welcome to San Vicente" with **Traveler** /
+  **Local** — then the app. On and admin-editable (`enabled: true` in
   `public/site/entry-flow.js`; steps live in `site_settings.entry_flow_v2`)
 
 **Hosting**

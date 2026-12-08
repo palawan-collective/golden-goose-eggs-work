@@ -47,13 +47,55 @@ test("the first screen is one welcome line and two choices", () => {
   );
 });
 
-test("the rest of the onboarding is untouched", () => {
+test("the questionnaire is off the site: one step, then the app", () => {
   const ctx = flow();
   const steps = ctx.SANVIC_ENTRY_DEFAULTS.steps;
-  assert.equal(steps.length, 3, "the pick-four and where-to-begin steps stay");
-  assert.equal(steps[1].type, "multi");
-  assert.equal(steps[1].title, "Where do you see yourself tomorrow at 3pm?");
-  assert.equal(steps[2].type, "single");
+  assert.equal(steps.length, 1, "the pick-four and where-to-begin steps are retired");
+  assert.equal(steps[0].id, "identity");
+  const flat = JSON.stringify(steps);
+  // None of the wording the partners called cold may ship.
+  for (const line of [
+    "tomorrow at 3pm",
+    "Explore local spots",
+    "Eat somewhere special",
+    "Surf or get active",
+    "Where should we begin",
+    "Pick four little moments",
+  ]) {
+    assert.equal(flat.includes(line), false, line + " is gone");
+  }
+});
+
+test("a saved three-step flow is cut back to the welcome screen", () => {
+  const ctx = flow();
+  const legacy = [
+    {
+      id: "identity",
+      type: "identity",
+      title: "Are you visiting?",
+      options: [
+        { id: "visitor", label: "I'm visiting", value: "visitor", nextAction: "discover:beaches" },
+      ],
+    },
+    {
+      id: "feels",
+      type: "multi",
+      title: "Where do you see yourself tomorrow at 3pm?",
+      options: [],
+    },
+    { id: "begin", type: "single", title: "Where should we begin?", options: [] },
+  ];
+  const cleaned = ctx.sanvicCleanEntrySteps(legacy);
+  assert.equal(cleaned.length, 1);
+  assert.equal(cleaned[0].terse, true, "the first screen keeps the partners' cut");
+  assert.equal(cleaned[0].title, "Welcome to San Vicente");
+  // A step the partners add later has its own id and is left alone.
+  const kept = ctx.sanvicCleanEntrySteps([
+    legacy[0],
+    { id: "step4", type: "single", title: "Anything else?", options: [] },
+  ]);
+  assert.equal(kept.length, 2);
+  assert.equal(kept[1].title, "Anything else?");
 });
 
 test("an older saved onboarding gets the same cut, once", () => {
@@ -62,6 +104,7 @@ test("an older saved onboarding gets the same cut, once", () => {
   const source = read("entry-flow.js");
   assert.match(source, /function cleanFirstStep/);
   assert.match(source, /step\.terse !== undefined/);
+  assert.match(source, /RETIRED_STEPS/);
   assert.match(source, /index !== 0/);
 });
 

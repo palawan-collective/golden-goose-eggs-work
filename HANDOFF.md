@@ -33,7 +33,7 @@ with the publishable key, and the Backoffice works without a login.
 
 | | Surface | Status | What it is |
 |---|---|---|---|
-| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 29,893 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
+| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 29,896 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
 | **`src/`** | React 19 + TanStack Start shell. | **Development only** under the current `vercel.json`. | `/` redirect into the static client, the shadcn scaffolding, the Tala dev endpoint. |
 
 If a task is about what a visitor sees, the answer is in `public/site/`.
@@ -76,6 +76,17 @@ passcode page any more.
   nothing and names the stop to pin. Data is one `site_settings` row,
   `getting_around`; rules and tests live in `transport-model.js`,
   `transport-map.js` and `tests/getting-around.test.cjs`.
+- **2026-12-06 (one screen):** the partners had the pick-four step and the
+  where-to-begin step taken off the site — "just remove it from the site and if
+  we need to bring it back later we will". The first visit is now a single
+  screen, "Welcome to San Vicente" with **Traveler** / **Local**, then straight
+  into the app with Explore unscoped. The retired steps are listed by id
+  (`feels`, `begin`) and stripped from any saved `entry_flow_v2` row and from
+  the Backoffice draft, so a save or an old row cannot bring them back; a
+  profile now counts as answered once it has an identity, which also stops the
+  three-step generation being asked again. The Today card that used to promise
+  a vibes quiz now says **Browse everything** and opens Explore, and the
+  Backoffice → Onboarding tab can still add a questionnaire later.
 - **2026-12-06 (step two scrolls):** the pick-four step could not be scrolled
   on a phone, so the last answers sat off the bottom of the screen. The card
   was capped with `max-height: 100dvh` only — on browsers without `dvh` that

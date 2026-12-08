@@ -23,7 +23,7 @@ One repository, **two surfaces**, and only one of them is in the deploy.
 
 | Surface                                               | Path           | Status                                                                                                        |
 | ----------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------- |
-| **The product** — vanilla-JS single page              | `public/site/` | Live. All real work happens here. 29,893 lines, no build step.                                                |
+| **The product** — vanilla-JS single page              | `public/site/` | Live. All real work happens here. 29,896 lines, no build step.                                                |
 | **React/TanStack shell** (SSR, `/`, `/api/tala-chat`) | `src/`         | Development only under the current `vercel.json`. Not built, not served in production. Used by `npm run dev`. |
 
 The product is **static files with no build step**. The app scripts and
@@ -152,7 +152,7 @@ Three files that were present but never loaded have been removed:
 
 ```
 golden-goose-eggs-work/
-├── public/site/                    # ★ THE PRODUCT — static, no build step, 29,893 lines
+├── public/site/                    # ★ THE PRODUCT — static, no build step, 29,896 lines
 │   ├── index.html        2,682 ln  # every screen's markup + the design system CSS
 │   ├── app-core.js         265 ln  # data, samples policy, live-data state
 │   ├── app-map-explore-today.js 4,080 ln # identity, taxonomy + icons, map, Today, Explore, Pulse Now
@@ -168,7 +168,7 @@ golden-goose-eggs-work/
 │   ├── kmz-import.js       526 ln  # KMZ/KML upload + preview (points only, folder→category/barangay, in-file dups)
 │   ├── welcome-page.js     161 ln  # editorial welcome after the splash; config in site_settings.welcome_page
 │   ├── getting-around.js 1,327 ln  # Getting around sheet, Today "Departing soon", stop picker, map picker
-│   ├── entry-flow.js       455 ln  # first-visit onboarding (native dialog, admin-editable) — ON
+│   ├── entry-flow.js       454 ln  # first-visit welcome screen (native dialog, admin-editable) — ON
 │   ├── personalize.js      129 ln  # locale, units, preferences
 │   ├── explore-model.js    258 ln  # Explore filtering/sorting (unit-tested, pure)
 │   ├── pulse-demo-content.js 73 ln # Pulse seed content
@@ -237,10 +237,10 @@ golden-goose-eggs-work/
 └── README.md · AGENTS.md · HANDOFF.md · THIRD-PARTY-NOTICES.md
 ```
 
-Totals: **29,893 lines** in `public/site` (23,258 JS + 3,953 CSS + 2,682 HTML;
+Totals: **29,896 lines** in `public/site` (23,261 JS + 3,953 CSS + 2,682 HTML;
 `barangays.geojson.js` is minified and excluded), **26 TypeScript files**
 (2,294 lines) in `src`, **381 lines** of Tala server code, **33 migrations**,
-**16 test files** (2,870 lines including support).
+**16 test files** (2,913 lines including support).
 
 ---
 
@@ -349,7 +349,7 @@ Clearing browser data resets that person. There is nothing to recover, by design
 | Tala (assistant)                | Tala sheet                                                                                 | `app-map-explore-today.js` (keyword replies) + `/api/tala-chat` (AI, optional)                                                                                                                                                         |
 | Welcome page                    | Full-screen overlay after the splash                                                       | `welcome-page.js`; copy/image in `site_settings.welcome_page`, edited in Backoffice → Site (`app-place-details.js`)                                                                                                                    |
 | Backoffice                      | `#adminPanelOverlay`                                                                       | `admin-studio.js` + `app-backoffice.js` + `app-place-details.js` (editors) + `app-pulse-admin-my-sanvic-hunt.js` (moderation)                                                                                                          |
-| Entry questions                 | `#sanvicEntry` (native `<dialog>`)                                                         | `entry-flow.js` — ON (`DEFAULT_CONFIG.enabled = true`, four required multi-selects); steps/answers/next actions in `site_settings.entry_flow_v2`, editable in Backoffice → Onboarding                                                  |
+| Entry questions                 | `#sanvicEntry` (native `<dialog>`)                                                         | `entry-flow.js` — ON (`DEFAULT_CONFIG.enabled = true`, one welcome step: Traveler / Local); steps/answers/next actions in `site_settings.entry_flow_v2`, editable in Backoffice → Onboarding                                           |
 
 `admin-studio.js` defines `window.openAdminPanel`, which **overrides** the
 function of the same name in `app-backoffice.js`. When changing how admin opens,
@@ -440,13 +440,15 @@ Skip, for now: `src/`, the shadcn primitives, the AST-ish checks in
 
 ## 9. Current state and known drift (2026-12-06)
 
-- **The first-visit questionnaire is ON.** `entry-flow.js` defaults to
-  `enabled: true` with four required multi-selects. It opens as a native
-  `<dialog>` after `SANVIC_SPLASH_HOLD`. Steps, answer options and each answer's
-  `nextAction` are stored in `site_settings` under `entry_flow_v2`; the
-  Backoffice → Onboarding tab can add, edit and delete them without a deploy.
-  The entered name is saved on the device as the visitor identity via
-  `personSave()` — no login, email or account.
+- **The first visit is one screen.** `entry-flow.js` defaults to
+  `enabled: true` with a single step: "Welcome to San Vicente" and Traveler /
+  Local. The old pick-four and where-to-begin steps were retired at the
+  partners' request (ids `feels` and `begin` are stripped from any saved flow),
+  and a saved profile now only needs `identity` to count as answered. It opens
+  as a native `<dialog>` after `SANVIC_SPLASH_HOLD`. Steps, answer options and
+  each answer's `nextAction` are stored in `site_settings` under
+  `entry_flow_v2`; the Backoffice → Onboarding tab can add, edit and delete them
+  without a deploy, so a questionnaire can come back later.
 - **No visitor login and no admin PIN anywhere.** The in-app Backoffice opens
   from three taps on the logo (or `?admin=1`) and has no passcode.
 - **`src/` is not in the production deploy.** `vercel.json` serves
