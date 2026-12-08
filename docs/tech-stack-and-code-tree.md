@@ -23,7 +23,7 @@ One repository, **two surfaces**, and only one of them is in the deploy.
 
 | Surface                                               | Path           | Status                                                                                                        |
 | ----------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------- |
-| **The product** — vanilla-JS single page              | `public/site/` | Live. All real work happens here. 29,896 lines, no build step.                                                |
+| **The product** — vanilla-JS single page              | `public/site/` | Live. All real work happens here. 29,973 lines, no build step.                                                |
 | **React/TanStack shell** (SSR, `/`, `/api/tala-chat`) | `src/`         | Development only under the current `vercel.json`. Not built, not served in production. Used by `npm run dev`. |
 
 The product is **static files with no build step**. The app scripts and
@@ -152,7 +152,7 @@ Three files that were present but never loaded have been removed:
 
 ```
 golden-goose-eggs-work/
-├── public/site/                    # ★ THE PRODUCT — static, no build step, 29,896 lines
+├── public/site/                    # ★ THE PRODUCT — static, no build step, 29,973 lines
 │   ├── index.html        2,682 ln  # every screen's markup + the design system CSS
 │   ├── app-core.js         265 ln  # data, samples policy, live-data state
 │   ├── app-map-explore-today.js 4,080 ln # identity, taxonomy + icons, map, Today, Explore, Pulse Now
@@ -164,7 +164,7 @@ golden-goose-eggs-work/
 │   ├── admin-studio.js   3,333 ln  # Backoffice UI (overrides openAdminPanel)
 │   ├── admin-model.js      447 ln  # Backoffice rules: publishing, validation (unit-tested)
 │   ├── transport-model.js 1,004 ln # six services, real pins + OSM road lines (unit-tested, pure)
-│   ├── transport-map.js    239 ln  # route lines on the main map: road solid, straight guide dashed, honest popups
+│   ├── transport-map.js    316 ln  # route lines on the main map: road solid, straight guide dashed, honest popups
 │   ├── kmz-import.js       526 ln  # KMZ/KML upload + preview (points only, folder→category/barangay, in-file dups)
 │   ├── welcome-page.js     161 ln  # editorial welcome after the splash; config in site_settings.welcome_page
 │   ├── getting-around.js 1,327 ln  # Getting around sheet, Today "Departing soon", stop picker, map picker
@@ -237,10 +237,10 @@ golden-goose-eggs-work/
 └── README.md · AGENTS.md · HANDOFF.md · THIRD-PARTY-NOTICES.md
 ```
 
-Totals: **29,896 lines** in `public/site` (23,261 JS + 3,953 CSS + 2,682 HTML;
+Totals: **29,973 lines** in `public/site` (23,338 JS + 3,953 CSS + 2,682 HTML;
 `barangays.geojson.js` is minified and excluded), **26 TypeScript files**
 (2,294 lines) in `src`, **381 lines** of Tala server code, **33 migrations**,
-**16 test files** (2,913 lines including support).
+**16 test files** (2,930 lines including support).
 
 ---
 

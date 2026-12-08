@@ -93,6 +93,77 @@
       } catch (_) {}
     }
     layer = null;
+    hideBar();
+  }
+
+  /* ──────────────────────── A WAY OFF THE MAP ────────────────────────
+   * The partners tapped a service, the sheet slid away and the lines stayed
+   * with no control anywhere on screen to take them off: "once you enter in
+   * this page you can't close it or go back". So the lines now bring their own
+   * bar, with Clear (take the lines away, stay on the map) and Back (take the
+   * lines away and return to Explore). Escape does the same as Clear.
+   */
+  function mountBarStyle() {
+    if (document.getElementById("sanvicRouteBarCss")) return;
+    var style = document.createElement("style");
+    style.id = "sanvicRouteBarCss";
+    style.textContent =
+      ".srb{position:fixed;left:50%;transform:translateX(-50%) translateY(10px);bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:116;display:flex;align-items:center;gap:8px;max-width:calc(100vw - 20px);padding:7px 7px 7px 13px;border-radius:999px;background:rgba(8,18,30,.94);border:1px solid rgba(94,234,212,.3);box-shadow:0 14px 36px rgba(0,0,0,.45);color:#e8f4f7;font-family:var(--font-body,'DM Sans',system-ui,sans-serif);opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease}" +
+      ".srb.on{opacity:1;pointer-events:auto;transform:translateX(-50%) translateY(0)}" +
+      ".srb-label{display:flex;align-items:center;gap:8px;min-width:0;font-size:.76rem;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+      ".srb-dot{width:8px;height:8px;border-radius:50%;background:#5eead4;box-shadow:0 0 10px rgba(94,234,212,.9);flex:0 0 auto}" +
+      ".srb-btn{flex:0 0 auto;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.07);color:#e8f4f7;font:inherit;font-size:.76rem;font-weight:600;cursor:pointer}" +
+      ".srb-btn:active{transform:scale(.96)}" +
+      ".srb-btn-back{border-color:rgba(94,234,212,.45);background:rgba(20,184,166,.2);color:#c9fff6}" +
+      "@media(max-width:360px){.srb-label{font-size:.7rem}.srb-btn{padding:0 11px}}";
+    document.head.appendChild(style);
+  }
+
+  function barNode() {
+    var node = document.getElementById("sanvicRouteBar");
+    if (node) return node;
+    mountBarStyle();
+    node = document.createElement("div");
+    node.id = "sanvicRouteBar";
+    node.className = "srb";
+    node.setAttribute("role", "region");
+    node.setAttribute("aria-label", "Transport routes on the map");
+    node.innerHTML =
+      '<span class="srb-label"><span class="srb-dot" aria-hidden="true"></span><span id="sanvicRouteBarText">Transport routes</span></span>' +
+      '<button type="button" class="srb-btn" id="sanvicRouteBarClear">Clear</button>' +
+      '<button type="button" class="srb-btn srb-btn-back" id="sanvicRouteBarBack">Back</button>';
+    document.body.appendChild(node);
+    document.getElementById("sanvicRouteBarClear").addEventListener("click", function () {
+      hide();
+    });
+    document.getElementById("sanvicRouteBarBack").addEventListener("click", function () {
+      hide();
+      try {
+        if (typeof window.dockNav === "function") window.dockNav("discover");
+      } catch (_) {}
+    });
+    if (!window.__sanvicRouteBarEsc) {
+      window.__sanvicRouteBarEsc = true;
+      document.addEventListener("keydown", function (event) {
+        if (event.key === "Escape" && visible()) hide();
+      });
+    }
+    return node;
+  }
+
+  function showBar(routes) {
+    var node = barNode();
+    if (!node) return;
+    var text = document.getElementById("sanvicRouteBarText");
+    if (text) {
+      text.textContent = routes && routes.length === 1 ? routes[0].name : "Transport routes";
+    }
+    node.classList.add("on");
+  }
+
+  function hideBar() {
+    var node = document.getElementById("sanvicRouteBar");
+    if (node) node.classList.remove("on");
   }
 
   function routeName(route) {
@@ -170,6 +241,7 @@
         animate: !reducedMotion(),
       });
     } catch (_) {}
+    showBar(routes);
     return routes.length;
   }
 
@@ -183,6 +255,10 @@
     try {
       if (typeof window.closeAllPanels === "function") window.closeAllPanels();
       if (typeof window.setActiveDock === "function") window.setActiveDock("map");
+      // Clearing the panels hid the dock; without it the map screen had no
+      // visible way back to the rest of the app.
+      var dock = document.getElementById("bottomDock");
+      if (dock) dock.classList.add("visible");
     } catch (_) {}
   }
 

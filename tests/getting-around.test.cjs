@@ -296,6 +296,23 @@ test("the map, the sheet and the card ship together", () => {
   assert.ok(has(app, "window.gtToggleStop = toggleStop"), "and that picker is wired");
 });
 
+test("the lines never strand the visitor on the map", () => {
+  const app = client();
+  // The partners tapped a service, the sheet slid away, and the map became a
+  // page with no close: "you can't close it or go back".
+  assert.ok(has(app, 'id="sanvicRouteBar"'), "the lines bring their own bar");
+  assert.ok(has(app, "Transport routes"), "the bar says what is on the map");
+  assert.ok(has(app, "sanvicRouteBarClear"), "Clear takes the lines away");
+  assert.ok(has(app, 'id="sanvicRouteBarBack"'), "Back leaves the map");
+  assert.ok(has(app, 'window.dockNav("discover")'), "Back lands on Explore");
+  assert.ok(has(app, 'event.key === "Escape"'), "Escape clears them too");
+  assert.ok(has(app, "hideBar()"), "cleared lines take the bar with them");
+  assert.ok(
+    has(app, 'dock.classList.add("visible")'),
+    "the dock stays on screen as the other way back",
+  );
+});
+
 test("buttons reach the real map, not window.map", () => {
   const app = client();
   // `map` is a top-level `let` in app-map-explore-today.js, so it is not a

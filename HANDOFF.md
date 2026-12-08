@@ -33,7 +33,7 @@ with the publishable key, and the Backoffice works without a login.
 
 | | Surface | Status | What it is |
 |---|---|---|---|
-| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 29,896 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
+| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 29,973 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
 | **`src/`** | React 19 + TanStack Start shell. | **Development only** under the current `vercel.json`. | `/` redirect into the static client, the shadcn scaffolding, the Tala dev endpoint. |
 
 If a task is about what a visitor sees, the answer is in `public/site/`.
@@ -76,6 +76,15 @@ passcode page any more.
   nothing and names the stop to pin. Data is one `site_settings` row,
   `getting_around`; rules and tests live in `transport-model.js`,
   `transport-map.js` and `tests/getting-around.test.cjs`.
+- **2026-12-06 (a way off the route map):** tapping "Show on map" in Getting
+  around closed the sheet and left the route lines on screen with no control
+  anywhere to take them off — "once you enter in this page you can't close it or
+  go back". The lines now bring their own bar above the dock: **Clear** takes
+  them away and leaves you on the map, **Back** does the same and returns to
+  Explore, and Escape clears them. The bar names the service when one line is
+  drawn and says "Transport routes" when all of them are. `leaveSheet()` also
+  re-shows the bottom dock, so the map screen always has a visible way back.
+  `tests/getting-around.test.cjs` pins the bar.
 - **2026-12-06 (one screen):** the partners had the pick-four step and the
   where-to-begin step taken off the site — "just remove it from the site and if
   we need to bring it back later we will". The first visit is now a single
