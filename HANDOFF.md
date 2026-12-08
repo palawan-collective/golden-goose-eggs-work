@@ -33,7 +33,7 @@ with the publishable key, and the Backoffice works without a login.
 
 | | Surface | Status | What it is |
 |---|---|---|---|
-| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 29,873 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
+| **`public/site/`** | **The product.** Static HTML/CSS/JS, no build step, 29,893 lines. | **Live — this is what ships.** | Map, Explore, Today, Tribes/Pulse, Events, The Hunt, place sheets, the in-app Backoffice, KMZ import. |
 | **`src/`** | React 19 + TanStack Start shell. | **Development only** under the current `vercel.json`. | `/` redirect into the static client, the shadcn scaffolding, the Tala dev endpoint. |
 
 If a task is about what a visitor sees, the answer is in `public/site/`.
@@ -76,6 +76,16 @@ passcode page any more.
   nothing and names the stop to pin. Data is one `site_settings` row,
   `getting_around`; rules and tests live in `transport-model.js`,
   `transport-map.js` and `tests/getting-around.test.cjs`.
+- **2026-12-06 (step two scrolls):** the pick-four step could not be scrolled
+  on a phone, so the last answers sat off the bottom of the screen. The card
+  was capped with `max-height: 100dvh` only — on browsers without `dvh` that
+  rule is dropped, the card grows taller than the screen, and centring then
+  pushes its top out of reach. It now ships a `100vh` fallback, `dvh` over it,
+  `overflow-y: auto` on the card, `align-items: flex-start` on the dialog so
+  nothing is clipped off the top, touch scrolling kept inside the card, and a
+  safe-area pad under the last row. Same treatment through the Backoffice,
+  which now runs `sanvicCleanEntrySteps` when it loads the saved flow so
+  saving the editor cannot revive the retired first-screen copy.
 - **2026-12-06 (welcome screen):** the business partners cut the first-run
   screen down to **"Welcome to San Vicente"** and two buttons, **Traveler** /
   **Local**. Gone: the question headline, the subtitle, the "what should we

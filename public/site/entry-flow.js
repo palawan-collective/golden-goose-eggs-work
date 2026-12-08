@@ -107,6 +107,13 @@
     return base;
   }
 
+  // The Backoffice loads the saved steps straight into its draft; without this
+  // it would save the old first screen back and the clean-up would re-run on
+  // every load, quietly undoing the partners' edits.
+  window.sanvicCleanEntrySteps = function (steps) {
+    return Array.isArray(steps) ? steps.map(cleanFirstStep) : steps;
+  };
+
   function validProfile(p) {
     return p && p.profileVersion === VERSION && p.identity && p.begin;
   }
@@ -128,9 +135,14 @@
       dialog.sanvic-entry{border:0;margin:auto;padding:0;max-width:none;max-height:none;background:transparent;color:inherit;overflow:visible}
       dialog.sanvic-entry::backdrop{background:radial-gradient(circle at 50% 8%,rgba(20,184,166,.14),transparent 30%),linear-gradient(180deg,rgba(2,14,38,.72),rgba(2,14,38,.94));overflow:hidden;overscroll-behavior:contain}
       dialog.sanvic-entry:modal{overscroll-behavior:contain}
-      dialog.sanvic-entry[open]{display:flex;align-items:center;justify-content:center;width:100%;height:100%;padding:18px}
-      .sanvic-entry-card{width:min(100%,760px);max-height:calc(100dvh - 36px);border-radius:28px;background:linear-gradient(180deg,rgba(8,18,38,.9),rgba(4,12,30,.97));border:1px solid rgba(255,255,255,.09);box-shadow:0 28px 90px rgba(0,0,0,.5);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);overflow:hidden}
-      .sanvic-entry-inner{padding:24px;display:flex;flex-direction:column;gap:14px;max-height:calc(100dvh - 36px);overflow-y:auto}
+      /* Flex centring pushes tall content off the top of the screen, where it
+         cannot be scrolled back into view. Start at the top on phones, centre
+         only when the screen is tall enough for the whole card. */
+      dialog.sanvic-entry[open]{display:flex;align-items:flex-start;justify-content:center;width:100%;height:100%;padding:12px;overflow:auto}
+      .sanvic-entry-card{width:min(100%,760px);max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);border-radius:28px;background:linear-gradient(180deg,rgba(8,18,38,.9),rgba(4,12,30,.97));border:1px solid rgba(255,255,255,.09);box-shadow:0 28px 90px rgba(0,0,0,.5);backdrop-filter:blur(30px);-webkit-backdrop-filter:blur(30px);overflow:hidden}
+      /* 100vh first: iOS before 15.4 ignores dvh, which left the card with no
+         height limit at all and made the onboarding unscrollable. */
+      .sanvic-entry-inner{width:100%;padding:24px;padding-bottom:calc(24px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:14px;max-height:calc(100vh - 24px);max-height:calc(100dvh - 24px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
       .sanvic-entry-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
       .sanvic-entry-brand{font-family:var(--font-display,Georgia,serif);letter-spacing:.42em;font-size:.9rem;color:rgba(255,255,255,.86)}
       .entry-close{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.07);color:#eafcff;cursor:pointer;display:grid;place-items:center}
@@ -169,6 +181,8 @@
       .entry-option-terse strong{font-size:1.18rem;font-weight:500;letter-spacing:.2em;text-transform:uppercase}
       .entry-option-terse:has(input:focus-visible){outline:2px solid #65e1d1;outline-offset:2px}
       @media(min-width:700px){.entry-options{grid-template-columns:1fr 1fr}.sanvic-entry-inner{padding:32px}}
+      /* Tall screens have room to centre the card. */
+      @media(min-height:720px){dialog.sanvic-entry[open]{align-items:center}.sanvic-entry-inner{max-height:calc(100vh - 36px);max-height:calc(100dvh - 36px)}}
     `;
     document.head.appendChild(s);
   }
