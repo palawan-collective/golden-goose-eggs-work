@@ -23,7 +23,7 @@ One repository, **two surfaces**, and only one of them is in the deploy.
 
 | Surface                                               | Path           | Status                                                                                                        |
 | ----------------------------------------------------- | -------------- | ------------------------------------------------------------------------------------------------------------- |
-| **The product** — vanilla-JS single page              | `public/site/` | Live. All real work happens here. 29,841 lines, no build step.                                                |
+| **The product** — vanilla-JS single page              | `public/site/` | Live. All real work happens here. 29,873 lines, no build step.                                                |
 | **React/TanStack shell** (SSR, `/`, `/api/tala-chat`) | `src/`         | Development only under the current `vercel.json`. Not built, not served in production. Used by `npm run dev`. |
 
 The product is **static files with no build step**. The app scripts and
@@ -152,7 +152,7 @@ Three files that were present but never loaded have been removed:
 
 ```
 golden-goose-eggs-work/
-├── public/site/                    # ★ THE PRODUCT — static, no build step, 29,841 lines
+├── public/site/                    # ★ THE PRODUCT — static, no build step, 29,873 lines
 │   ├── index.html        2,682 ln  # every screen's markup + the design system CSS
 │   ├── app-core.js         265 ln  # data, samples policy, live-data state
 │   ├── app-map-explore-today.js 4,080 ln # identity, taxonomy + icons, map, Today, Explore, Pulse Now
@@ -237,10 +237,10 @@ golden-goose-eggs-work/
 └── README.md · AGENTS.md · HANDOFF.md · THIRD-PARTY-NOTICES.md
 ```
 
-Totals: **29,841 lines** in `public/site` (23,206 JS + 3,953 CSS + 2,682 HTML;
+Totals: **29,873 lines** in `public/site` (23,238 JS + 3,953 CSS + 2,682 HTML;
 `barangays.geojson.js` is minified and excluded), **26 TypeScript files**
 (2,294 lines) in `src`, **381 lines** of Tala server code, **33 migrations**,
-**15 test files** (2,792 lines including support).
+**16 test files** (2,858 lines including support).
 
 ---
 
@@ -492,7 +492,7 @@ Run from a clean checkout on 2026-12-06 (Node 22.22.3 / npm 10.9.8):
 npm ci                    # 348 packages, ~9 s
 npm run lint              # ✗ 6,929 prettier errors (CRLF drift, see §9) + 2 warnings
 npx tsc --noEmit          # ✓ clean
-npm test                  # ✓ 116 assertions: 112 pass, 4 skipped, 0 fail (~3.5 s)
+npm test                  # ✓ 119 assertions: 115 pass, 4 skipped, 0 fail (~3.5 s)
 npm run build             # ✓ Nitro → .output/ (Cloudflare-compatible), ~0.5 s
 npx prettier --check .    # ✗ 13 files (same CRLF drift)
 npm run dev               # ✓ Vite 8 dev server; 8080 (or the next free port)
