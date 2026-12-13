@@ -44,3 +44,8 @@ golden-goose-eggs_*.backup*
 
 # TREs import outputs (rollback, conflicts, review, dry-run reports)
 scripts/out/
+.vercel
+.env*
+
+# Local audit scratch data (API dumps, review reports)
+_data/

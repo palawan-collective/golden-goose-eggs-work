@@ -1,0 +1,1057 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SANVIC — One accommodation, done right</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;1,300;1,400&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+/* ═══ Tokens — copied from public/site/index.html so this is the same brand ═══ */
+:root{
+  --charcoal:#06122a; --charcoal-deep:#020e26; --charcoal-surface:#0d1c36;
+  --ocean-teal:#0d9488; --ocean-teal-light:#14b8a6;
+  --white-soft:rgba(255,255,255,.92); --white-muted:rgba(255,255,255,.56); --white-dim:rgba(255,255,255,.30);
+  --glass-bg:rgba(255,255,255,.045); --glass-bg-2:rgba(255,255,255,.075);
+  --line:rgba(255,255,255,.09); --line-strong:rgba(255,255,255,.16);
+  --radius-sm:12px; --radius-md:18px; --radius-lg:26px;
+  --font-display:'Cormorant Garamond',Georgia,serif;
+  --font-body:'DM Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+  --accent:#4DE1C1;              /* stays = Accommodations */
+  --accent-ink:#04211c;
+  --accent-bg:rgba(77,225,193,.13);
+  --warn:#FFB357; --warn-bg:rgba(255,179,87,.12);
+  --ease:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{
+  background:var(--charcoal-deep); color:var(--white-soft);
+  font-family:var(--font-body); font-size:15px; line-height:1.6;
+  -webkit-font-smoothing:antialiased;
+}
+body::before{
+  content:'';position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:
+    radial-gradient(900px 520px at 12% -8%, rgba(77,225,193,.10), transparent 62%),
+    radial-gradient(760px 460px at 96% 4%, rgba(20,184,166,.09), transparent 60%);
+}
+svg.ic{width:1em;height:1em;vertical-align:-.15em;flex:none;
+  fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* ═══ Chrome (not part of the design) ═══ */
+.top{position:relative;z-index:20;background:rgba(2,14,38,.9);
+     border-bottom:1px solid var(--line);padding:14px 18px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.top h1{font-family:var(--font-display);font-size:1.22rem;font-weight:500;margin:0;letter-spacing:-.01em}
+.top h1 span{color:var(--accent)}
+.top .sub{font-size:.72rem;color:var(--white-muted);margin-left:2px}
+.seg{display:flex;gap:2px;background:rgba(255,255,255,.05);border:1px solid var(--line);padding:3px;border-radius:999px;margin-left:auto}
+.seg button{appearance:none;border:0;background:transparent;color:var(--white-muted);font:inherit;font-size:.76rem;
+  padding:6px 13px;border-radius:999px;cursor:pointer;transition:.18s var(--ease);white-space:nowrap}
+.seg button:hover{color:var(--white-soft)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);font-weight:600}
+.note{font-size:.72rem;color:var(--white-muted);padding:9px 18px;border-bottom:1px solid var(--line);
+      display:flex;gap:8px;align-items:flex-start}
+.note .dot{width:6px;height:6px;border-radius:50%;background:var(--accent);margin-top:7px;flex:none}
+.wrap{padding:26px 18px 90px;display:flex;justify-content:center;position:relative;z-index:1}
+.frame{width:100%;transition:width .32s var(--ease);}
+body[data-w="390"] .frame{width:390px;max-width:100%}
+body[data-w="768"] .frame{width:768px;max-width:100%}
+body[data-w="1440"] .frame{width:1000px;max-width:100%}
+
+/* ══════════════════════════════════════════════════════════
+   THE PUBLIC CARD
+   One column at every width. 390 → 1440 it only gets wider
+   gutters; the reading order never changes.
+   ══════════════════════════════════════════════════════════ */
+.card{border:1px solid var(--line);border-radius:var(--radius-lg);
+      overflow:hidden;background:linear-gradient(180deg,rgba(13,28,54,.9),rgba(4,12,30,.95));
+      box-shadow:0 30px 70px -28px rgba(0,0,0,.85)}
+.card-inner{container-type:inline-size;max-width:720px;margin:0 auto;padding:0 0 4px}
+
+/* gallery */
+.gal{position:relative;background:#071530}
+.gal-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;
+           aspect-ratio:4/3;gap:2px}
+.gal-track::-webkit-scrollbar{display:none}
+.gal-track img{flex:0 0 100%;width:100%;height:100%;object-fit:cover;scroll-snap-align:center;display:block}
+.gal-badge{position:absolute;top:14px;right:14px;background:rgba(2,14,38,.72);backdrop-filter:blur(10px);
+  border:1px solid var(--line-strong);color:var(--white-soft);font-size:.7rem;font-weight:500;
+  padding:4px 10px;border-radius:999px;display:flex;align-items:center;gap:6px}
+.gal-nav{position:absolute;top:50%;transform:translateY(-50%);width:34px;height:34px;border-radius:50%;
+  background:rgba(2,14,38,.66);backdrop-filter:blur(10px);border:1px solid var(--line-strong);
+  color:#fff;display:grid;place-items:center;cursor:pointer;font-size:1rem}
+.gal-nav.prev{left:12px} .gal-nav.next{right:12px}
+@container (max-width:520px){ .gal-nav{display:none} }
+.thumbs{display:flex;gap:7px;padding:12px 16px 0;overflow-x:auto;scrollbar-width:none}
+.thumbs::-webkit-scrollbar{display:none}
+.thumbs img{width:58px;height:44px;object-fit:cover;border-radius:9px;border:1.5px solid transparent;
+  opacity:.55;cursor:pointer;flex:none;transition:.18s var(--ease)}
+.thumbs img.on{opacity:1;border-color:var(--accent)}
+
+/* header */
+.head{padding:18px 20px 0}
+.chip{display:inline-flex;align-items:center;gap:7px;background:var(--accent-bg);color:var(--accent);
+  font-size:.68rem;font-weight:600;letter-spacing:.1em;text-transform:uppercase;
+  padding:5px 11px;border-radius:999px;border:1px solid rgba(77,225,193,.25)}
+.h-name{font-family:var(--font-display);font-size:clamp(1.75rem,6.6cqw,2.5rem);font-weight:500;
+  line-height:1.05;letter-spacing:-.02em;margin:12px 0 0}
+.h-loc{display:flex;align-items:center;gap:6px;color:var(--white-muted);font-size:.83rem;margin-top:8px;flex-wrap:wrap}
+.h-loc b{color:var(--white-soft);font-weight:500}
+
+/* quick facts — the three numbers a traveller scans first */
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1px;
+  background:var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-top:18px}
+.fact{background:rgba(255,255,255,.028);padding:13px 14px}
+.fact .k{font-size:.6rem;letter-spacing:.12em;text-transform:uppercase;color:var(--white-dim);font-weight:600}
+.fact .v{font-size:.95rem;font-weight:600;margin-top:3px;letter-spacing:-.01em}
+.fact .v small{font-size:.68rem;font-weight:400;color:var(--white-muted);letter-spacing:0}
+.fact.open .v{color:var(--accent)}
+
+/* actions */
+.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:16px 20px 4px}
+.act{appearance:none;border:1px solid var(--line-strong);background:var(--glass-bg);color:var(--white-soft);
+  border-radius:14px;padding:11px 4px 9px;font:inherit;font-size:.63rem;font-weight:500;letter-spacing:.02em;
+  display:flex;flex-direction:column;align-items:center;gap:5px;cursor:pointer;transition:.18s var(--ease)}
+.act svg{font-size:1.05rem}
+.act:hover{background:var(--glass-bg-2);border-color:var(--white-dim);transform:translateY(-1px)}
+.act.primary{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.act.primary:hover{filter:brightness(1.06)}
+
+/* sections */
+.sec{padding:22px 20px 0}
+.sec+.sec{border-top:1px solid var(--line);margin-top:22px}
+.sec-h{display:flex;align-items:center;gap:9px;font-size:.64rem;font-weight:700;letter-spacing:.16em;
+  text-transform:uppercase;color:var(--white-muted);margin-bottom:13px}
+.sec-h svg{font-size:.95rem;color:var(--accent)}
+.sec-h .r{margin-left:auto;font-size:.66rem;letter-spacing:0;text-transform:none;font-weight:400;color:var(--white-dim)}
+
+.prose{margin:0;font-size:.9rem;line-height:1.68;color:var(--white-muted)}
+.prose strong{color:var(--white-soft);font-weight:500}
+
+/* rooms — the block that makes this an accommodation card */
+.room{border:1px solid var(--line);border-radius:16px;padding:13px 15px;
+  background:rgba(255,255,255,.022)}
+.room+.room{margin-top:8px}
+.room-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px}
+.room-main{min-width:0;flex:1}
+.room-name{font-weight:600;font-size:.9rem;letter-spacing:-.005em}
+.room-meta{display:flex;flex-wrap:wrap;gap:5px 12px;margin-top:6px;font-size:.72rem;color:var(--white-muted)}
+.room-meta span{display:inline-flex;align-items:center;gap:4px}
+.room-meta svg{font-size:.8rem;color:var(--white-dim)}
+.room-price{text-align:right;flex:none;display:flex;align-items:baseline;gap:4px}
+.room-price .p{font-weight:700;font-size:.95rem;white-space:nowrap;letter-spacing:-.01em}
+.room-price .u{font-size:.62rem;color:var(--white-dim);white-space:nowrap}
+.rooms-foot{font-size:.72rem;color:var(--white-dim);margin-top:10px;display:flex;align-items:center;gap:6px}
+
+/* facilities */
+.fgroup{margin-bottom:12px}
+.fgroup:last-child{margin-bottom:0}
+.fgroup .gl{font-size:.63rem;letter-spacing:.1em;text-transform:uppercase;color:var(--white-dim);
+  font-weight:600;margin-bottom:7px}
+.fchips{display:flex;flex-wrap:wrap;gap:6px}
+.fchip{display:inline-flex;align-items:center;gap:6px;background:var(--glass-bg);border:1px solid var(--line);
+  border-radius:999px;padding:6px 11px;font-size:.75rem;color:var(--white-muted)}
+.fchip svg{font-size:.86rem;color:var(--accent)}
+
+/* good to know — definition rows */
+.kv{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;font-size:.82rem}
+.kv dt{color:var(--white-dim);font-size:.78rem}
+.kv dd{margin:0;color:var(--white-soft);text-align:right}
+.kv dd em{font-style:normal;color:var(--white-muted)}
+.payrow{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+.pay{display:inline-flex;align-items:center;gap:5px;background:var(--accent-bg);color:var(--accent);
+  border-radius:8px;padding:3px 8px;font-size:.72rem;font-weight:500}
+.pay svg{font-size:.8rem}
+
+/* where */
+.mapbox{border:1px solid var(--line);border-radius:16px;overflow:hidden;background:#071530;position:relative;
+  aspect-ratio:16/9;display:grid;place-items:center}
+.mapbox .grid{position:absolute;inset:0;
+  background-image:linear-gradient(rgba(255,255,255,.045) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(255,255,255,.045) 1px,transparent 1px);
+  background-size:32px 32px}
+.mapbox .pin{position:relative;width:38px;height:38px;border-radius:50%;background:var(--accent);
+  color:var(--accent-ink);display:grid;place-items:center;font-size:1.1rem;
+  box-shadow:0 0 0 8px rgba(77,225,193,.16),0 10px 26px rgba(0,0,0,.5)}
+.mapbox .coords{position:absolute;left:11px;bottom:10px;font-size:.62rem;color:var(--white-dim);
+  background:rgba(2,14,38,.7);padding:3px 8px;border-radius:6px}
+.addr{margin-top:12px;font-size:.85rem;line-height:1.62;color:var(--white-muted)}
+.addr b{display:block;color:var(--white-soft);font-weight:600;margin-bottom:3px}
+
+/* links */
+.linkgrid{display:grid;grid-template-columns:1fr;gap:8px}
+.link{display:flex;align-items:center;gap:11px;border:1px solid var(--line);border-radius:13px;
+  padding:11px 13px;text-decoration:none;color:var(--white-soft);background:rgba(255,255,255,.022);
+  transition:.18s var(--ease)}
+.link:hover{background:var(--glass-bg-2);border-color:var(--line-strong)}
+.link .li{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;
+  background:var(--accent-bg);color:var(--accent);font-size:.95rem}
+.link .lt{min-width:0;flex:1}
+.link .lt b{display:block;font-size:.83rem;font-weight:600;line-height:1.2}
+.link .lt span{display:block;font-size:.7rem;color:var(--white-dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.link .go{color:var(--white-dim);font-size:.85rem}
+
+/* credit */
+.credit{padding:20px;margin-top:22px;border-top:1px solid var(--line);
+  font-size:.68rem;line-height:1.6;color:var(--white-dim)}
+.credit svg{font-size:.85rem}
+
+/* ══════════════════════════════════════════════════════════
+   THE ADMIN EDITOR
+   Same nine blocks, same order as the card. Category decides
+   which blocks exist. Every field typed.
+   ══════════════════════════════════════════════════════════ */
+.ed{container-type:inline-size;border:1px solid var(--line);border-radius:var(--radius-lg);overflow:clip;
+    background:rgba(6,18,42,.82);box-shadow:0 30px 70px -30px rgba(0,0,0,.8)}
+
+/* sticky save bar + completeness */
+.bar{position:sticky;top:0;z-index:9;background:rgba(2,14,38,.94);backdrop-filter:blur(20px);
+  border-bottom:1px solid var(--line);padding:12px 16px}
+.bar-row{display:flex;align-items:center;gap:9px;flex-wrap:nowrap}
+.bar-t{font-family:var(--font-display);font-size:1.02rem;font-weight:500;letter-spacing:-.01em;
+  min-width:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-t small{display:block;font-family:var(--font-body);font-size:.66rem;color:var(--white-muted);
+  letter-spacing:0;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-sp{display:flex;gap:6px;flex:none}
+.btn{appearance:none;font:inherit;font-size:.72rem;font-weight:600;border-radius:9px;padding:7px 11px;
+  cursor:pointer;border:1px solid var(--line-strong);background:var(--glass-bg);color:var(--white-soft);
+  transition:.18s var(--ease);white-space:nowrap}
+.btn:hover{background:var(--glass-bg-2)}
+.btn.go{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.btn.ghost{border-color:transparent;color:var(--white-muted)}
+
+/* completeness rail — mirrors the card, section by section */
+.meter{display:flex;gap:5px;margin-top:9px}
+.meter i{height:4px;flex:1;border-radius:2px;background:rgba(255,255,255,.1);transition:.25s var(--ease)}
+.meter i.on{background:var(--accent)}
+.meter i.opt{background:rgba(255,255,255,.055)}
+.meter-lbl{font-size:.64rem;color:var(--white-muted);margin-top:5px;display:flex;justify-content:space-between;gap:10px}
+.meter-lbl b{color:var(--accent);font-weight:600}
+.meter-lbl .miss{color:var(--warn)}
+
+/* blocks */
+.blk{border-bottom:1px solid var(--line)}
+.blk:last-child{border-bottom:0}
+.blk-h{display:flex;align-items:center;gap:10px;padding:15px 16px;cursor:pointer;user-select:none;
+  transition:.18s var(--ease)}
+.blk-h:hover{background:rgba(255,255,255,.022)}
+.blk-n{width:22px;height:22px;border-radius:7px;display:grid;place-items:center;flex:none;
+  font-size:.66rem;font-weight:700;background:var(--glass-bg-2);color:var(--white-muted);
+  border:1px solid var(--line)}
+.blk.done .blk-n{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+.blk-h .t{font-size:.86rem;font-weight:600;letter-spacing:-.005em}
+.blk-h .t small{display:block;font-size:.7rem;font-weight:400;color:var(--white-muted);
+  letter-spacing:0;margin-top:1px}
+.blk-h .st{margin-left:auto;font-size:.66rem;font-weight:600;padding:3px 9px;border-radius:999px;
+  background:rgba(255,255,255,.06);color:var(--white-muted);white-space:nowrap}
+.blk.done .st{background:var(--accent-bg);color:var(--accent)}
+.st.mut{background:rgba(255,255,255,.07)!important;color:var(--white-muted)!important}
+.blk.need .st{background:var(--warn-bg);color:var(--warn)}
+.blk-h .cv{color:var(--white-dim);font-size:.85rem;transition:.2s var(--ease)}
+.blk.open .cv{transform:rotate(180deg)}
+.blk-b{display:none;padding:0 16px 18px}
+.blk.open .blk-b{display:block}
+
+.hint{font-size:.72rem;color:var(--white-muted);line-height:1.55;margin:0 0 14px;
+  padding-left:10px;border-left:2px solid var(--accent-bg)}
+.fields{display:grid;gap:13px}
+.g2{display:grid;grid-template-columns:1fr;gap:13px}
+@container (min-width:620px){.g2{grid-template-columns:1fr 1fr}}
+.g2.short{grid-template-columns:repeat(2,minmax(0,1fr))}
+.f{display:flex;flex-direction:column;gap:5px;min-width:0}
+.f label{font-size:.7rem;font-weight:600;letter-spacing:.04em;color:var(--white-muted);
+  display:flex;align-items:center;gap:6px}
+.f label .req{color:var(--accent);font-size:.8rem}
+.f label .opt{font-weight:400;color:var(--white-dim);letter-spacing:0;text-transform:none;font-size:.66rem}
+.f input,.f select,.f textarea{font:inherit;font-size:.85rem;color:var(--white-soft);
+  background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:10px;padding:9px 11px;
+  width:100%;transition:.16s var(--ease);outline:none}
+.f input:focus,.f select:focus,.f textarea:focus{border-color:var(--accent);
+  background:rgba(77,225,193,.06);box-shadow:0 0 0 3px rgba(77,225,193,.1)}
+.f input::placeholder,.f textarea::placeholder{color:var(--white-dim)}
+.f textarea{resize:vertical;min-height:78px;line-height:1.55}
+.f select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' fill='none' stroke='%23888' stroke-width='2'%3E%3Cpath d='m2 4 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat:no-repeat;background-position:right 11px center;padding-right:30px}
+.f .help{font-size:.68rem;color:var(--white-dim);line-height:1.45}
+.f.missing input,.f.missing select,.f.missing textarea{border-color:rgba(255,179,87,.42);background:rgba(255,179,87,.05)}
+.f.missing label{color:var(--warn)}
+.inline{display:flex;gap:8px;align-items:center}
+.inline input{flex:1}
+.unit{font-size:.72rem;color:var(--white-dim);white-space:nowrap;flex:none}
+
+/* repeaters — rooms, contacts, links */
+.rep{border:1px solid var(--line);border-radius:13px;padding:12px;background:rgba(255,255,255,.022)}
+.rep+.rep{margin-top:9px}
+.rep-h{display:flex;align-items:center;gap:8px;margin-bottom:11px}
+.rep-h .rn{font-size:.68rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--white-dim)}
+.rep-h .x{margin-left:auto;appearance:none;border:1px solid var(--line);background:transparent;
+  color:var(--white-dim);border-radius:8px;width:26px;height:26px;display:grid;place-items:center;
+  cursor:pointer;font-size:.85rem;transition:.16s}
+.rep-h .x:hover{color:#ff8a7a;border-color:rgba(255,138,122,.4)}
+.add{appearance:none;font:inherit;font-size:.76rem;font-weight:600;width:100%;margin-top:9px;
+  border:1px dashed var(--line-strong);background:transparent;color:var(--white-muted);
+  border-radius:11px;padding:9px;cursor:pointer;display:flex;align-items:center;justify-content:center;
+  gap:6px;transition:.16s var(--ease)}
+.add:hover{border-color:var(--accent);color:var(--accent);background:rgba(77,225,193,.05)}
+
+/* amenity picker */
+.pick{display:flex;flex-wrap:wrap;gap:7px}
+.pk{display:inline-flex;align-items:center;gap:6px;font-size:.76rem;padding:7px 12px;border-radius:999px;
+  border:1px solid var(--line);background:rgba(255,255,255,.035);color:var(--white-muted);
+  cursor:pointer;transition:.16s var(--ease);user-select:none}
+.pk svg{font-size:.85rem;opacity:.6}
+.pk:hover{border-color:var(--line-strong);color:var(--white-soft)}
+.pk.on{background:var(--accent-bg);border-color:rgba(77,225,193,.45);color:var(--accent);font-weight:500}
+.pk.on svg{opacity:1}
+.picklbl{font-size:.63rem;letter-spacing:.1em;text-transform:uppercase;color:var(--white-dim);
+  font-weight:600;margin:13px 0 7px}
+.picklbl:first-child{margin-top:0}
+
+/* photo strip in admin */
+.photos{display:flex;gap:8px;flex-wrap:wrap}
+.ph{width:72px;height:56px;border-radius:10px;object-fit:cover;border:1.5px solid var(--line);position:relative}
+.ph.cover{border-color:var(--accent)}
+.ph-wrap{position:relative}
+.ph-wrap .cv{position:absolute;left:4px;bottom:4px;font-size:.55rem;font-weight:700;
+  background:var(--accent);color:var(--accent-ink);padding:1px 5px;border-radius:4px;letter-spacing:.04em}
+.ph-add{width:72px;height:56px;border-radius:10px;border:1px dashed var(--line-strong);
+  display:grid;place-items:center;color:var(--white-dim);font-size:1.1rem;cursor:pointer;background:transparent}
+.ph-add:hover{border-color:var(--accent);color:var(--accent)}
+
+/* visibility switches — the card layout control */
+.swrow{display:flex;align-items:flex-start;gap:12px;padding:11px 0;border-bottom:1px solid var(--line)}
+.swrow:last-child{border-bottom:0}
+.swrow .lbl{flex:1;min-width:0}
+.swrow .lbl b{display:block;font-size:.82rem;font-weight:600;letter-spacing:-.005em}
+.swrow .lbl span{display:block;font-size:.7rem;color:var(--white-dim);margin-top:2px;line-height:1.45}
+.sw{width:40px;height:23px;border-radius:999px;background:rgba(255,255,255,.13);position:relative;
+  flex:none;cursor:pointer;transition:.2s var(--ease);border:0;padding:0;margin-top:2px}
+.sw::after{content:'';position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;
+  background:#fff;transition:.2s var(--ease)}
+.sw[aria-checked="true"]{background:var(--accent)}
+.sw[aria-checked="true"]::after{transform:translateX(17px)}
+
+/* price mode choice */
+.rmodes{display:grid;gap:8px;margin-bottom:14px}
+.rmode{display:flex;gap:11px;align-items:flex-start;border:1px solid var(--line);border-radius:13px;
+  padding:12px;cursor:pointer;background:rgba(255,255,255,.022);transition:.16s var(--ease)}
+.rmode:hover{border-color:var(--line-strong)}
+.rmode.on{border-color:rgba(77,225,193,.5);background:rgba(77,225,193,.07)}
+.rmode .dot{width:17px;height:17px;border-radius:50%;border:2px solid var(--line-strong);flex:none;
+  margin-top:2px;position:relative}
+.rmode.on .dot{border-color:var(--accent)}
+.rmode.on .dot::after{content:'';position:absolute;inset:3px;border-radius:50%;background:var(--accent)}
+.rmode .rt{min-width:0}
+.rmode .rt b{display:block;font-size:.82rem;font-weight:600}
+.rmode .rt span{display:block;font-size:.7rem;color:var(--white-muted);margin-top:2px;line-height:1.45}
+.rmode .rt .rec{display:inline-block;font-size:.58rem;font-weight:700;letter-spacing:.09em;text-transform:uppercase;
+  color:var(--accent);background:var(--accent-bg);border-radius:5px;padding:2px 6px;margin-left:7px;
+  vertical-align:1px;line-height:1.5}
+
+/* a field that is saved but not shown on the card right now */
+.f.muted label{color:var(--white-dim)}
+.f.muted input{opacity:.5;border-style:dashed}
+.f.muted .help{color:var(--white-dim)}
+
+/* preview toggle */
+.pv{display:none}
+body[data-v="admin"] .card-view{display:none}
+body[data-v="card"] .ed-view{display:none}
+@media(max-width:700px){ .top{padding:12px 14px} }
+</style>
+</head>
+<body data-w="390" data-v="card">
+
+<div class="top">
+  <div>
+    <h1>BFF Backpacker's Inn <span>· Accommodation</span></h1>
+    <div class="sub">Port Barton · place 43 · one location, built properly</div>
+  </div>
+  <div class="seg" id="viewSeg">
+    <button data-v="card" aria-pressed="true">Public card</button>
+    <button data-v="admin" aria-pressed="false">Admin editor</button>
+  </div>
+  <div class="seg" id="wSeg">
+    <button data-w="390" aria-pressed="true">390</button>
+    <button data-w="768" aria-pressed="false">768</button>
+    <button data-w="1440" aria-pressed="false">1440</button>
+  </div>
+</div>
+
+<div class="note">
+  <span class="dot"></span>
+  <span>Name, the six photos and the phone number are the real records for this place. Every other line is placeholder text to show the layout. Nothing here reads or writes the database.</span>
+</div>
+
+<div class="wrap">
+
+<!-- ══════════════════════════════ CARD ══════════════════════════════ -->
+<div class="frame card-view">
+<article class="card"><div class="card-inner">
+
+  <!-- 1 · gallery -->
+  <div class="gal">
+    <div class="gal-track" id="galTrack">
+      <img src="https://khbtdhvoghdlicgidgkc.supabase.co/storage/v1/object/public/destination-images/dest_mwtv2swu_7lnyckf.webp" alt="BFF Backpacker's Inn" loading="eager">
+      <img src="https://khbtdhvoghdlicgidgkc.supabase.co/storage/v1/object/public/destination-images/dest_mwtv2ts9_5of9amc.webp" alt="Room hut" loading="lazy">
+      <img src="https://khbtdhvoghdlicgidgkc.supabase.co/storage/v1/object/public/destination-images/dest_mwtv2ujj_2hztfqp.webp" alt="Cabin" loading="lazy">
+      <img src="https://khbtdhvoghdlicgidgkc.supabase.co/storage/v1/object/public/destination-images/dest_mwtv2v96_ctvosor.webp" alt="Garden" loading="lazy">
+      <img src="https://khbtdhvoghdlicgidgkc.supabase.co/storage/v1/object/public/destination-images/dest_mwtv2vzc_vey7edj.webp" alt="Veranda" loading="lazy">
+      <img src="https://khbtdhvoghdlicgidgkc.supabase.co/storage/v1/object/public/destination-images/dest_mwtv2wsc_905oilt.webp" alt="Interior" loading="lazy">
+    </div>
+    <button class="gal-nav prev" onclick="galStep(-1)" aria-label="Previous photo">‹</button>
+    <button class="gal-nav next" onclick="galStep(1)" aria-label="Next photo">›</button>
+    <div class="gal-badge"><svg class="ic"><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg> <span id="galCount">1 / 6</span></div>
+  </div>
+  <div class="thumbs" id="thumbs"></div>
+
+  <!-- 2 · identity -->
+  <div class="head">
+    <span class="chip"><svg class="ic"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M12 4v6"/><path d="M2 18h20"/></svg> Accommodation</span>
+    <h2 class="h-name">BFF Backpacker's Inn</h2>
+    <div class="h-loc">
+      <svg class="ic"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg>
+      <b>Port Barton</b> · 4 min walk to the beach
+    </div>
+  </div>
+
+  <!-- 3 · the three numbers -->
+  <div class="facts">
+    <div class="fact open"><div class="k">Rooms</div><div class="v">24<small> in 4 types</small></div></div>
+    <div class="fact"><div class="k">Check-in</div><div class="v">2:00 pm</div></div>
+    <div class="fact"><div class="k">Check-out</div><div class="v">12 noon</div></div>
+  </div>
+
+  <!-- 4 · actions -->
+  <div class="acts">
+    <button class="act primary"><svg class="ic"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.361 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.339 1.85.573 2.81.7A2 2 0 0 1 22 16.92z"/></svg>Call</button>
+    <button class="act"><svg class="ic"><path d="m3 21 1.9-5.7a8.5 8.5 0 1 1 3.8 3.8z"/></svg>Message</button>
+    <button class="act"><svg class="ic"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>Directions</button>
+    <button class="act"><svg class="ic"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16z"/></svg>Save</button>
+  </div>
+
+  <!-- 5 · about -->
+  <section class="sec">
+    <div class="sec-h"><svg class="ic"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></svg> About</div>
+    <p class="prose">A quiet family-run guesthouse on a side street one block off the main road — close enough to walk everywhere, far enough to sleep. <strong>Native huts with air-conditioning and fan</strong>, all with private bathrooms and cold-water showers. The owners keep the garden and serve breakfast on the veranda.</p>
+  </section>
+
+  <!-- 6 · rooms -->
+  <section class="sec">
+    <div class="sec-h"><svg class="ic"><path d="M2 20v-8a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v8"/><path d="M4 10V6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v4"/><path d="M12 4v6"/><path d="M2 18h20"/></svg> Rooms <span class="r">4 types · 24 rooms</span></div>
+
+    <div class="room">
+      <div class="room-top">
+        <div class="room-name">Fan hut, twin</div>
+      </div>
+      <div class="room-meta">
+        <span><svg class="ic"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Sleeps 2</span>
+        <span><svg class="ic"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>Private bath</span>
+        <span><svg class="ic"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>Fan</span>
+        <span>8 rooms</span>
+      </div>
+    </div>
+
+    <div class="room">
+      <div class="room-top">
+        <div class="room-name">Air-con hut, double</div>
+      </div>
+      <div class="room-meta">
+        <span><svg class="ic"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Sleeps 2</span>
+        <span><svg class="ic"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>Private bath</span>
+        <span><svg class="ic"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>Air-con + fan</span>
+        <span>10 rooms</span>
+      </div>
+    </div>
+
+    <div class="room">
+      <div class="room-top">
+        <div class="room-name">Family hut</div>
+      </div>
+      <div class="room-meta">
+        <span><svg class="ic"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Sleeps 4</span>
+        <span><svg class="ic"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>Private bath</span>
+        <span><svg class="ic"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg>Air-con</span>
+        <span>4 rooms</span>
+      </div>
+    </div>
+
+    <div class="room">
+      <div class="room-top">
+        <div class="room-name">Dorm bed</div>
+      </div>
+      <div class="room-meta">
+        <span><svg class="ic"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>Sleeps 1</span>
+        <span><svg class="ic"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg>Shared bath</span>
+        <span><svg class="ic"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg>Fan</span>
+        <span>2 beds</span>
+      </div>
+    </div>
+
+    <div class="rooms-foot"><svg class="ic"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg> Rates differ between Booking.com, Agoda, Airbnb and the front desk, and move with the season. We don't quote a single number — check the live price below.</div>
+  </section>
+
+  <!-- 7 · facilities -->
+  <section class="sec">
+    <div class="sec-h"><svg class="ic"><polyline points="20 6 9 17 4 12"/></svg> What you get</div>
+
+    <div class="fgroup">
+      <div class="gl">Room</div>
+      <div class="fchips">
+        <span class="fchip"><svg class="ic"><line x1="2" y1="12" x2="22" y2="12"/><line x1="12" y1="2" x2="12" y2="22"/><path d="m20 16-4-4 4-4"/><path d="m4 8 4 4-4 4"/><path d="m16 4-4 4-4-4"/><path d="m8 20 4-4 4 4"/></svg> Air conditioning</span>
+        <span class="fchip"><svg class="ic"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg> Electric fan</span>
+        <span class="fchip"><svg class="ic"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg> Private bathroom</span>
+        <span class="fchip"><svg class="ic"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg> Hot shower</span>
+        <span class="fchip"><svg class="ic"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Balcony</span>
+      </div>
+    </div>
+
+    <div class="fgroup">
+      <div class="gl">Facilities</div>
+      <div class="fchips">
+        <span class="fchip"><svg class="ic"><path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/></svg> Wi-Fi</span>
+        <span class="fchip"><svg class="ic"><path d="M12 22a7 7 0 0 0 7-7c0-2-1-3.9-3-5.5s-3.5-4-4-6.5c-.5 2.5-2 4.9-4 6.5C6 11.1 5 13 5 15a7 7 0 0 0 7 7z"/></svg> Drinking water</span>
+        <span class="fchip"><svg class="ic"><path d="M3 6h3"/><path d="M17 6h.01"/><rect width="18" height="20" x="3" y="2" rx="2"/><circle cx="12" cy="13" r="5"/><path d="M12 18a2.5 2.5 0 0 0 0-5 2.5 2.5 0 0 1 0-5"/></svg> Laundry</span>
+        <span class="fchip"><svg class="ic"><path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/></svg> Parking</span>
+        <span class="fchip"><svg class="ic"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg> Backup power</span>
+        <span class="fchip"><svg class="ic"><path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/></svg> Restaurant on site</span>
+      </div>
+    </div>
+
+    <div class="fgroup">
+      <div class="gl">Policies & access</div>
+      <div class="fchips">
+        <span class="fchip"><svg class="ic"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg> Family friendly</span>
+        <span class="fchip"><svg class="ic"><path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/></svg> Good for solo travellers</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- 8 · good to know -->
+  <section class="sec">
+    <div class="sec-h"><svg class="ic"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg> Good to know</div>
+    <dl class="kv">
+      <dt>Check-in</dt><dd>2:00 pm – 9:00 pm</dd>
+      <dt>Check-out</dt><dd>before 12:00 noon</dd>
+      <dt>Best time</dt><dd><em>December – May, dry season</em></dd>
+      <dt>Front desk</dt><dd>6:00 am – 10:00 pm</dd>
+      <dt>Payment</dt><dd><span class="payrow">
+        <span class="pay"><svg class="ic"><rect width="20" height="12" x="2" y="6" rx="2"/><circle cx="12" cy="12" r="2"/><path d="M6 12h.01M18 12h.01"/></svg>Cash</span>
+        <span class="pay"><svg class="ic"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>GCash</span>
+        <span class="pay"><svg class="ic"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>Maya</span>
+      </span></dd>
+      <dt>Languages</dt><dd>Filipino, English</dd>
+      <dt>Policies</dt><dd><em>No smoking inside. Quiet after 10 pm. Free cancel 48 h ahead.</em></dd>
+    </dl>
+  </section>
+
+  <!-- 9 · where -->
+  <section class="sec">
+    <div class="sec-h"><svg class="ic"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg> Where it is</div>
+    <div class="mapbox">
+      <div class="grid"></div>
+      <div class="pin"><svg class="ic"><path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/></svg></div>
+      <span class="coords">10.4118, 119.1788</span>
+    </div>
+    <div class="addr">
+      <b>Purok Pag-asa, Port Barton, San Vicente</b>
+      One block behind the main road, opposite the basketball court. Look for the green gate.
+      <div style="margin-top:8px">From Port Barton pier: 6 minutes on foot, or ₱20 by tricycle. Vans from Puerto Princesa drop at the terminal, 3 minutes away.</div>
+    </div>
+  </section>
+
+  <!-- 10 · links -->
+  <section class="sec">
+    <div class="sec-h"><svg class="ic"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg> Where to book <span class="r">live price</span></div>
+    <div class="linkgrid">
+      <a class="link" href="#"><span class="li"><svg class="ic"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></span><span class="lt"><b>Booking.com</b><span>Check live price</span></span><span class="go">›</span></a>
+      <a class="link" href="#"><span class="li"><svg class="ic"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></span><span class="lt"><b>Agoda</b><span>Check live price</span></span><span class="go">›</span></a>
+      <a class="link" href="#"><span class="li"><svg class="ic"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></span><span class="lt"><b>Airbnb</b><span>Check live price</span></span><span class="go">›</span></a>
+      <a class="link" href="#"><span class="li"><svg class="ic"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg></span><span class="lt"><b>Their own website</b><span>bffbackpackers.com</span></span><span class="go">›</span></a>
+      <a class="link" href="#"><span class="li"><svg class="ic"><path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"/></svg></span><span class="lt"><b>Facebook</b><span>@bffbackpackersinn</span></span><span class="go">›</span></a>
+      <a class="link" href="#"><span class="li"><svg class="ic"><path d="m3 21 1.9-5.7a8.5 8.5 0 1 1 3.8 3.8z"/></svg></span><span class="lt"><b>Messenger</b><span>Ask them directly</span></span><span class="go">›</span></a>
+    </div>
+  </section>
+
+  <div class="credit">
+    <svg class="ic"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg>
+    Photos © BFF Backpacker's Inn. Details confirmed with the property, December 2026. Something wrong? Tell us.
+  </div>
+
+</div></article>
+</div>
+
+<!-- ══════════════════════════════ ADMIN ══════════════════════════════ -->
+<div class="frame ed-view">
+<div class="ed">
+
+  <div class="bar">
+    <div class="bar-row">
+      <div class="bar-t">BFF Backpacker's Inn
+        <small>Accommodation · Port Barton · editing place 43</small></div>
+      <div class="bar-sp">
+        <button class="btn">Save draft</button>
+        <button class="btn go">Publish</button>
+      </div>
+    </div>
+    <div class="meter">
+      <i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i>
+      <i class="on"></i><i class="on"></i><i class="on"></i><i></i>
+    </div>
+    <div class="meter-lbl">
+      <span><b>8 of 9 blocks</b> ready to show</span>
+      <span class="miss">Missing: visitor tip</span>
+    </div>
+  </div>
+
+  <!-- 0 card layout -->
+  <div class="blk">
+    <div class="blk-h" onclick="tog(this)">
+      <span class="blk-n">▦</span>
+      <span class="t">Card layout<small>Turn any part of the public card on or off</small></span>
+      <span class="st mut">9 shown</span>
+      <svg class="cv ic"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+    <div class="blk-b">
+      <p class="hint">Nothing here deletes anything. Switch a block off and the data stays saved — it just stops appearing on the card. Switch it back on and it returns instantly. You can change this any day, as often as you like.</p>
+      <div>
+        <div class="swrow"><span class="lbl"><b>Photo gallery</b><span>The swipe strip and thumbnails.</span></span><button class="sw" role="switch" aria-checked="true"></button></div>
+        <div class="swrow"><span class="lbl"><b>Quick facts row</b><span>Rooms, check-in, check-out. Never a price.</span></span><button class="sw" role="switch" aria-checked="true"></button></div>
+        <div class="swrow"><span class="lbl"><b>Action buttons</b><span>Call, Message, Directions, Save.</span></span><button class="sw" role="switch" aria-checked="true"></button></div>
+        <div class="swrow"><span class="lbl"><b>About</b><span>The description.</span></span><button class="sw" role="switch" aria-checked="true"></button></div>
+        <div class="swrow"><span class="lbl"><b>Rooms</b><span>Room types and what each one has.</span></span><button class="sw" role="switch" aria-checked="true"></button></div>
+        <div class="swrow"><span class="lbl"><b>Facilities</b><span>The icon chips.</span></span><button class="sw" role="switch" aria-checked="true"></button></div>
+        <div class="swrow"><span class="lbl"><b>Good to know</b><span>Check-in, payment, policies, languages.</span></span><button class="sw" role="switch" aria-checked="true"></button></div>
+        <div class="swrow"><span class="lbl"><b>Where it is</b><span>Map, address, how to arrive.</span></span><button class="sw" role="switch" aria-checked="true"></button></div>
+        <div class="swrow"><span class="lbl"><b>Where to book</b><span>The channel links. Keep this on while prices are hidden.</span></span><button class="sw" role="switch" aria-checked="true"></button></div>
+      </div>
+      <p class="hint" style="margin:14px 0 0">Block order on the card: gallery, facts, buttons, about, rooms, facilities, good to know, where, booking. Tell me if you want those reorderable too.</p>
+    </div>
+  </div>
+
+  <!-- 1 identity -->
+  <div class="blk done open">
+    <div class="blk-h" onclick="tog(this)">
+      <span class="blk-n">1</span>
+      <span class="t">Identity<small>What it's called and where it sits on the map list</small></span>
+      <span class="st">8/8</span>
+      <svg class="cv ic"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+    <div class="blk-b">
+      <p class="hint">These four are the only fields that must be filled before a place can go live. Everything else makes the card better.</p>
+      <div class="fields">
+        <div class="f"><label>Name <span class="req">*</span></label>
+          <input value="BFF Backpacker's Inn"></div>
+        <div class="g2">
+          <div class="f"><label>Category <span class="req">*</span></label>
+            <select><option>Accommodation</option><option>Resto bar</option><option>Beach</option></select>
+            <span class="help">Changes which blocks below you see.</span></div>
+          <div class="f"><label>Barangay <span class="req">*</span></label>
+            <select><option>Port Barton</option><option>Poblacion</option><option>Binga</option></select></div>
+        </div>
+        <div class="f"><label>Cover photo <span class="req">*</span> <span class="opt">first photo shows on the map and in lists</span></label>
+          <div class="photos">
+            <div class="ph-wrap"><img class="ph cover" src="https://khbtdhvoghdlicgidgkc.supabase.co/storage/v1/object/public/destination-images/dest_mwtv2swu_7lnyckf.webp"><span class="cv">COVER</span></div>
+            <img class="ph" src="https://khbtdhvoghdlicgidgkc.supabase.co/storage/v1/object/public/destination-images/dest_mwtv2ts9_5of9amc.webp">
+            <img class="ph" src="https://khbtdhvoghdlicgidgkc.supabase.co/storage/v1/object/public/destination-images/dest_mwtv2ujj_2hztfqp.webp">
+            <img class="ph" src="https://khbtdhvoghdlicgidgkc.supabase.co/storage/v1/object/public/destination-images/dest_mwtv2v96_ctvosor.webp">
+            <img class="ph" src="https://khbtdhvoghdlicgidgkc.supabase.co/storage/v1/object/public/destination-images/dest_mwtv2vzc_vey7edj.webp">
+            <img class="ph" src="https://khbtdhvoghdlicgidgkc.supabase.co/storage/v1/object/public/destination-images/dest_mwtv2wsc_905oilt.webp">
+            <button class="ph-add">+</button>
+          </div>
+          <span class="help">6 photos. Drag to reorder — the first one is the cover.</span></div>
+        <div class="f"><label>Photo credit <span class="req">*</span></label>
+          <input value="BFF Backpacker's Inn">
+          <span class="help">Who took them. One line, applies to the whole set.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2 where -->
+  <div class="blk done">
+    <div class="blk-h" onclick="tog(this)">
+      <span class="blk-n">2</span>
+      <span class="t">Where it is<small>Pin, address and how a visitor actually arrives</small></span>
+      <span class="st">5/5</span>
+      <svg class="cv ic"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+    <div class="blk-b">
+      <p class="hint">The pin places it on the map. The rest answers "how do I get there" — write it like you'd tell a friend.</p>
+      <div class="fields">
+        <div class="g2">
+          <div class="f"><label>Latitude <span class="req">*</span></label><input value="10.4118006"></div>
+          <div class="f"><label>Longitude <span class="req">*</span></label><input value="119.1788077"></div>
+        </div>
+        <div class="f"><label>Street address <span class="opt">optional</span></label>
+          <input placeholder="Purok Pag-asa, Port Barton, San Vicente"></div>
+        <div class="g2">
+          <div class="f"><label>Landmark <span class="opt">optional</span></label>
+            <input placeholder="Opposite the basketball court"></div>
+          <div class="f"><label>Plus code <span class="opt">optional</span></label>
+            <input placeholder="7Q34+XX San Vicente"></div>
+        </div>
+        <div class="f"><label>How to get there <span class="opt">optional</span></label>
+          <textarea placeholder="From the pier: 6 minutes on foot, or ₱20 by tricycle."></textarea></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3 when -->
+  <div class="blk done">
+    <div class="blk-h" onclick="tog(this)">
+      <span class="blk-n">3</span>
+      <span class="t">When it's open<small>Hours, check-in and the best months to come</small></span>
+      <span class="st">4/4</span>
+      <svg class="cv ic"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+    <div class="blk-b">
+      <p class="hint">Times are typed, not free text — so the card can show "Open now" and the filter can sort by it.</p>
+      <div class="fields">
+        <div class="g2">
+          <div class="f"><label>Opens</label><input type="time" value="06:00"></div>
+          <div class="f"><label>Closes</label><input type="time" value="22:00"></div>
+        </div>
+        <div class="g2">
+          <div class="f"><label>Check-in from</label><input type="time" value="14:00"></div>
+          <div class="f"><label>Check-out by</label><input type="time" value="12:00"></div>
+        </div>
+        <div class="f"><label>Best time to visit <span class="opt">optional</span></label>
+          <input placeholder="December – May, dry season"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 rooms -->
+  <div class="blk done">
+    <div class="blk-h" onclick="tog(this)">
+      <span class="blk-n">4</span>
+      <span class="t">Rooms &amp; rates<small>Only shows for Accommodation</small></span>
+      <span class="st">4 types</span>
+      <svg class="cv ic"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+    <div class="blk-b">
+      <p class="hint">One row per room type. This is what a traveller compares before they message you, so keep the names plain.</p>
+
+      <div class="rep">
+        <div class="rep-h"><span class="rn">Room 1</span><button class="x">×</button></div>
+        <div class="fields">
+          <div class="f"><label>Room type</label><input value="Fan hut, twin"></div>
+          <div class="g2 short">
+            <div class="f"><label>Sleeps</label><input type="number" value="2"></div>
+            <div class="f muted"><label>Rate ₱ / night</label><input type="number" value="850">
+              <span class="help">Saved, but hidden while prices are off.</span></div>
+          </div>
+          <div class="f"><label>How many of this room</label><input type="number" value="8"></div>
+          <div class="f"><label>Room specifics</label>
+            <div class="pick">
+              <span class="pk on">Private bathroom</span><span class="pk">Shared bathroom</span>
+              <span class="pk">Hot shower</span><span class="pk on">Fan</span>
+              <span class="pk">Air conditioning</span><span class="pk">Balcony</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="rep">
+        <div class="rep-h"><span class="rn">Room 2</span><button class="x">×</button></div>
+        <div class="fields">
+          <div class="f"><label>Room type</label><input value="Air-con hut, double"></div>
+          <div class="g2 short">
+            <div class="f"><label>Sleeps</label><input type="number" value="2"></div>
+            <div class="f muted"><label>Rate ₱ / night</label><input type="number" value="1400">
+              <span class="help">Saved, but hidden while prices are off.</span></div>
+          </div>
+          <div class="f"><label>How many of this room</label><input type="number" value="10"></div>
+          <div class="f"><label>Room specifics</label>
+            <div class="pick">
+              <span class="pk on">Private bathroom</span><span class="pk">Shared bathroom</span>
+              <span class="pk">Hot shower</span><span class="pk on">Fan</span>
+              <span class="pk on">Air conditioning</span><span class="pk">Balcony</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <button class="add">+ Add another room type</button>
+
+      <div class="fields" style="margin-top:14px">
+        <div class="f"><label>Rate confirmed on <span class="opt">optional</span></label>
+          <input type="date" value="2026-12-05">
+          <span class="help">Shown on the card so readers know how fresh the price is.</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5 money -->
+  <div class="blk done">
+    <div class="blk-h" onclick="tog(this)">
+      <span class="blk-n">5</span>
+      <span class="t">Price &amp; payment<small>Whether a price shows at all, and how people pay</small></span>
+      <span class="st mut">price hidden</span>
+      <svg class="cv ic"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+    <div class="blk-b">
+      <p class="hint">Booking.com, Agoda, Airbnb and the front desk all charge different amounts for the same night. So the card doesn't quote one — pick what it should say, and change it any time.</p>
+      <div class="rmodes">
+        <div class="rmode on"><span class="dot"></span><span class="rt"><b>Don't show a number <span class="rec">recommended</span></b><span>No price anywhere on the card. The channel links carry it instead.</span></span></div>
+        <div class="rmode"><span class="dot"></span><span class="rt"><b>From price</b><span>"From ₱850 a night" — the lowest you'd actually accept.</span></span></div>
+        <div class="rmode"><span class="dot"></span><span class="rt"><b>Range</b><span>"₱850 – ₱2,200 a night" — cheapest room to best room.</span></span></div>
+        <div class="rmode"><span class="dot"></span><span class="rt"><b>One fixed rate</b><span>Only when there really is a single price for everyone.</span></span></div>
+      </div>
+      <div class="fields">
+        <div class="f"><label>Note under the price <span class="opt">optional</span></label>
+          <input value="Rates differ by channel and season.">
+          <span class="help">Shown under the rooms when a price is on.</span></div>
+        <div class="f"><label>Payment accepted</label>
+          <div class="pick">
+            <span class="pk on">Cash</span><span class="pk on">GCash</span><span class="pk on">Maya</span>
+            <span class="pk">Card</span><span class="pk">Bank transfer</span>
+          </div>
+          <span class="help">One list. This used to exist twice — here and inside facilities.</span></div>
+        <div class="g2">
+          <div class="f"><label>Entrance or day fee <span class="opt">optional</span></label>
+            <div class="inline"><input placeholder="0"><span class="unit">₱ / person</span></div></div>
+          <div class="f"><label>Usually cheapest on <span class="opt">optional</span></label>
+            <select><option selected>Don't say</option><option>Booking.com</option><option>Agoda</option><option>Airbnb</option><option>Their own website</option><option>Direct message</option></select>
+            <span class="help">Only if you've actually checked. Never guess.</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6 facilities -->
+  <div class="blk done">
+    <div class="blk-h" onclick="tog(this)">
+      <span class="blk-n">6</span>
+      <span class="t">What it has<small>Filtered to Accommodation — no waterfall options</small></span>
+      <span class="st">12 picked</span>
+      <svg class="cv ic"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+    <div class="blk-b">
+      <p class="hint">Tap to toggle. Only the groups that make sense for this category appear, so nobody ticks "lifeguard" on a guesthouse.</p>
+      <div class="picklbl">Room</div>
+      <div class="pick">
+        <span class="pk on">Air conditioning</span><span class="pk on">Electric fan</span>
+        <span class="pk on">Hot shower</span><span class="pk on">Private bathroom</span>
+        <span class="pk">Shared bathroom</span><span class="pk">TV</span><span class="pk">Fridge</span>
+        <span class="pk on">Balcony</span><span class="pk">Sea view</span><span class="pk">Garden view</span><span class="pk">Kettle</span>
+      </div>
+      <div class="picklbl">Facilities</div>
+      <div class="pick">
+        <span class="pk on">Wi-Fi</span><span class="pk">Swimming pool</span><span class="pk">Beachfront</span>
+        <span class="pk">Garden</span><span class="pk on">Restaurant on site</span><span class="pk">Bar on site</span>
+        <span class="pk on">Parking</span><span class="pk on">Laundry</span><span class="pk on">Backup power</span>
+        <span class="pk on">Drinking water</span><span class="pk">Shop on site</span><span class="pk">Spa or massage</span>
+      </div>
+      <div class="picklbl">Food</div>
+      <div class="pick">
+        <span class="pk">Breakfast included</span><span class="pk">Room service</span>
+        <span class="pk">Vegetarian options</span><span class="pk">Vegan options</span>
+        <span class="pk">Seafood</span><span class="pk">Filipino food</span><span class="pk">Coffee</span>
+      </div>
+      <div class="picklbl">Policies &amp; access</div>
+      <div class="pick">
+        <span class="pk on">Family friendly</span><span class="pk">Pet friendly</span><span class="pk">Adults only</span>
+        <span class="pk on">Good for solo travellers</span><span class="pk">Smoking area</span><span class="pk">Quiet hours</span>
+        <span class="pk">Wheelchair access</span><span class="pk">Free parking</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7 contact -->
+  <div class="blk done">
+    <div class="blk-h" onclick="tog(this)">
+      <span class="blk-n">7</span>
+      <span class="t">Contact<small>Phone, chat, email — one row each</small></span>
+      <span class="st">1 saved</span>
+      <svg class="cv ic"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+    <div class="blk-b">
+      <div class="rep">
+        <div class="rep-h"><span class="rn">Contact 1</span><button class="x">×</button></div>
+        <div class="fields"><div class="g2">
+          <div class="f"><label>Type</label>
+            <select><option>Phone</option><option>Mobile</option><option>WhatsApp</option><option>Viber</option><option>Email</option><option>Messenger</option></select></div>
+          <div class="f"><label>Number or address</label><input value="0917 751 5361"></div>
+        </div></div>
+      </div>
+      <button class="add">+ Add contact</button>
+    </div>
+  </div>
+
+  <!-- 8 links -->
+  <div class="blk done">
+    <div class="blk-h" onclick="tog(this)">
+      <span class="blk-n">8</span>
+      <span class="t">Links<small>Channels, website, social — each typed</small></span>
+      <span class="st">5 added</span>
+      <svg class="cv ic"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+    <div class="blk-b">
+      <p class="hint">Pick what the link is for, then paste it. The card draws the right icon from the type — you never choose an icon. Leave the sub-line blank and the card says "Check live price" instead of quoting one.</p>
+      <div class="rep">
+        <div class="rep-h"><span class="rn">Website</span><button class="x">×</button></div>
+        <div class="fields"><div class="g2">
+          <div class="f"><label>URL</label><input value="https://bffbackpackers.com"></div>
+          <div class="f"><label>Sub-line on the card</label><input value="bffbackpackers.com"></div>
+        </div></div>
+      </div>
+      <div class="rep">
+        <div class="rep-h"><span class="rn">Booking.com</span><button class="x">×</button></div>
+        <div class="fields"><div class="g2">
+          <div class="f"><label>URL</label><input value="https://booking.com/hotel/ph/bff-backpackers-inn"></div>
+          <div class="f"><label>Sub-line on the card</label><input placeholder="Check live price"></div>
+        </div></div>
+      </div>
+      <div class="rep">
+        <div class="rep-h"><span class="rn">Agoda</span><button class="x">×</button></div>
+        <div class="fields"><div class="g2">
+          <div class="f"><label>URL</label><input value="https://agoda.com/bff-backpackers-inn"></div>
+          <div class="f"><label>Sub-line on the card</label><input placeholder="Check live price"></div>
+        </div></div>
+      </div>
+      <div class="rep">
+        <div class="rep-h"><span class="rn">Airbnb</span><button class="x">×</button></div>
+        <div class="fields"><div class="g2">
+          <div class="f"><label>URL</label><input value="https://airbnb.com/h/bff-backpackers-inn"></div>
+          <div class="f"><label>Sub-line on the card</label><input placeholder="Check live price"></div>
+        </div></div>
+      </div>
+      <div class="rep">
+        <div class="rep-h"><span class="rn">Facebook</span><button class="x">×</button></div>
+        <div class="fields"><div class="g2">
+          <div class="f"><label>URL</label><input value="https://facebook.com/bffbackpackersinn"></div>
+          <div class="f"><label>Sub-line on the card</label><input value="@bffbackpackersinn"></div>
+        </div></div>
+      </div>
+      <button class="add">+ Add link</button>
+    </div>
+  </div>
+
+  <!-- 9 words -->
+  <div class="blk need">
+    <div class="blk-h" onclick="tog(this)">
+      <span class="blk-n">9</span>
+      <span class="t">Words<small>Description, tip and house rules</small></span>
+      <span class="st">2/3</span>
+      <svg class="cv ic"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+    <div class="blk-b">
+      <div class="fields">
+        <div class="f"><label>Description <span class="req">*</span></label>
+          <textarea style="min-height:110px">A quiet family-run guesthouse on a side street one block off the main road — close enough to walk everywhere, far enough to sleep. Native huts with air-conditioning and fan, all with private bathrooms and cold-water showers. The owners keep the garden and serve breakfast on the veranda.</textarea>
+          <span class="help">What it is and what it feels like. Two or three sentences. Not a listing site paste.</span></div>
+        <div class="f missing"><label>Visitor tip <span class="opt">optional, but this is what makes the card good</span></label>
+          <input placeholder="Ask for the hut at the back — quieter, same price.">
+          <span class="help">One thing only someone who's been there knows.</span></div>
+        <div class="f"><label>House rules / policies <span class="opt">optional</span></label>
+          <textarea placeholder="No smoking inside. Quiet after 10 pm. Free cancellation 48 h ahead."></textarea></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 10 internal -->
+  <div class="blk need">
+    <div class="blk-h" onclick="tog(this)">
+      <span class="blk-n">i</span>
+      <span class="t">Internal<small>Not on the card. Only you see this.</small></span>
+      <span class="st">2 empty</span>
+      <svg class="cv ic"><path d="m6 9 6 6 6-6"/></svg>
+    </div>
+    <div class="blk-b">
+      <div class="fields">
+        <div class="g2">
+          <div class="f"><label>Status</label>
+            <select><option>Published</option><option>Draft</option><option>Archived</option></select></div>
+          <div class="f"><label>Where the data came from</label>
+            <input placeholder="Walk-in visit, Dec 2026"></div>
+        </div>
+        <div class="g2">
+          <div class="f missing"><label>Checked by</label><input placeholder="Your name"></div>
+          <div class="f missing"><label>Checked on</label><input type="date"></div>
+        </div>
+        <div class="f"><label>Highlight on the home page</label>
+          <div class="pick"><span class="pk">Featured</span><span class="pk">The Hunt stop</span></div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</div>
+
+</div>
+
+<script>
+// Inline icons need a viewBox or the 24×24 paths render 1:1 inside a 1em box.
+document.querySelectorAll('svg.ic').forEach(function(s){
+  if (!s.getAttribute('viewBox')) s.setAttribute('viewBox','0 0 24 24');
+});
+
+// ── view + width switches ───────────────────────────────
+function seg(id, attr, apply){
+  document.querySelectorAll('#'+id+' button').forEach(function(b){
+    b.addEventListener('click', function(){
+      document.querySelectorAll('#'+id+' button').forEach(function(x){ x.setAttribute('aria-pressed','false'); });
+      b.setAttribute('aria-pressed','true');
+      apply(b.dataset[attr]);
+    });
+  });
+}
+seg('viewSeg','v',function(v){ document.body.dataset.v = v; window.scrollTo({top:0,behavior:'smooth'}); });
+seg('wSeg','w',function(w){ document.body.dataset.w = w; });
+
+// ── collapsible blocks ──────────────────────────────────
+function tog(el){ el.parentElement.classList.toggle('open'); }
+
+// ── demo interactivity: switches, price modes, chips ────
+document.querySelectorAll('.sw').forEach(function(s){
+  s.addEventListener('click', function(e){
+    e.stopPropagation();
+    s.setAttribute('aria-checked', s.getAttribute('aria-checked') === 'true' ? 'false' : 'true');
+  });
+});
+document.querySelectorAll('.rmode').forEach(function(r){
+  r.addEventListener('click', function(e){
+    e.stopPropagation();
+    document.querySelectorAll('.rmode').forEach(function(x){ x.classList.remove('on'); });
+    r.classList.add('on');
+  });
+});
+document.querySelectorAll('.pk').forEach(function(p){
+  p.addEventListener('click', function(){ p.classList.toggle('on'); });
+});
+
+// ── gallery ─────────────────────────────────────────────
+var track = document.getElementById('galTrack');
+var countEl = document.getElementById('galCount');
+var thumbs = document.getElementById('thumbs');
+
+Array.prototype.forEach.call(track.querySelectorAll('img'), function(img, i){
+  var t = document.createElement('img');
+  t.src = img.src; if(i===0) t.className='on';
+  t.addEventListener('click', function(){ track.scrollTo({left: track.clientWidth * i, behavior:'smooth'}); });
+  thumbs.appendChild(t);
+});
+
+function galStep(dir){
+  var i = Math.round(track.scrollLeft / track.clientWidth) + dir;
+  i = Math.max(0, Math.min(track.children.length - 1, i));
+  track.scrollTo({left: track.clientWidth * i, behavior:'smooth'});
+}
+
+var raf;
+track.addEventListener('scroll', function(){
+  cancelAnimationFrame(raf);
+  raf = requestAnimationFrame(function(){
+    var i = Math.round(track.scrollLeft / track.clientWidth);
+    countEl.textContent = (i+1) + ' / ' + track.children.length;
+    Array.prototype.forEach.call(thumbs.children, function(t, j){
+      t.classList.toggle('on', j === i);
+    });
+  });
+});
+</script>
+</body>
+</html>

@@ -637,7 +637,7 @@
         <div class="admin-stat-grid">
           ${adminStatCard("published", stats.published, "Live on the public map")}
           ${adminStatCard("drafts", stats.drafts, "Drafts hidden from visitors")}
-          ${adminStatCard("needs", stats.needsWork, "Listings needing details")}
+          ${adminStatCard("needs", stats.needsWork, "Listings missing basics")}
           ${adminStatCard("archived", stats.archived, "Archived, retained for restore")}
         </div>
         <p class="admin-section-desc" style="margin-top:12px">Only Published places appear in Explore, the interactive map and visitor lists. Drafts and archives remain editable here.</p>
@@ -1027,7 +1027,7 @@
     var html = `
       <div class="admin-data-banner ${connected && canWrite ? "" : "warning"}">
         <strong>${connected ? "Live Supabase directory" : "Offline fallback data"}</strong>
-        <span>${places.length} listing${places.length === 1 ? "" : "s"} · ${incomplete} need details · ${canWrite ? "Admin writes enabled" : "Sign in with an admin account to save"}</span>
+        <span>${places.length} listing${places.length === 1 ? "" : "s"} · ${incomplete} missing basics · ${canWrite ? "Admin writes enabled" : "Sign in with an admin account to save"}</span>
       </div>
       ${!connected ? '<div class="admin-notice warning">The database could not be reached. Reconnect before editing; saving fallback entries can create duplicates.</div>' : ""}
       ${!publishingReady() ? '<div class="admin-notice warning">Publish, draft and archive controls become active after the one-time destination publishing SQL migration is applied. Existing listings remain published.</div>' : ""}
@@ -1041,7 +1041,7 @@
       <div class="admin-dir-toolbar">
         <button type="button" onclick="adminSetAllCats(false)">Expand all</button>
         <button type="button" onclick="adminSetAllCats(true)">Collapse all</button>
-        <button type="button" class="${studioPlaceFilters.issuesOnly ? "on" : ""}" onclick="adminToggleNeedsWork()">${studioPlaceFilters.issuesOnly ? "Showing incomplete only" : "Only incomplete"} · ${incomplete}</button>
+        <button type="button" class="${studioPlaceFilters.issuesOnly ? "on" : ""}" onclick="adminToggleNeedsWork()">${studioPlaceFilters.issuesOnly ? "Showing missing basics only" : "Missing basics"} · ${incomplete}</button>
         <button type="button" onclick="adminResetPlaceFilters()">Clear filters</button>
       </div>`;
 
@@ -1060,7 +1060,7 @@
           <button type="button" class="admin-cat-head" style="width:100%;text-align:left;color:var(--admin-text)" onclick="adminToggleCat(${JSON.stringify(g.key).replace(/"/g, "&quot;")})" aria-expanded="${!collapsed}">
             <span class="admin-cat-dot" style="background:${esc(g.color)}"></span>
             <span class="admin-cat-name">${esc(g.label)}</span>
-            <span class="admin-cat-note">${needs ? needs + " need details" : "all complete"}</span>
+            <span class="admin-cat-note">${needs ? needs + " missing basics" : "basics done"}</span>
             <span class="admin-cat-count">${g.items.length}</span>
             <span class="admin-cat-chev">${icon(collapsed ? "chevron-right" : "chevron-down", 14)}</span>
           </button>
@@ -1820,6 +1820,12 @@
     if (statusEl) statusEl.value = studioCurrentStatus;
   }
 
+  // The card-readiness meter lives in app-place-details.js and needs the photo
+  // count, which is owned here.
+  window.__adminPhotoCount = function () {
+    return typeof __mediaGallery !== "undefined" ? __mediaGallery.length : 0;
+  };
+
   function currentFormStatus() {
     var el = domField("adfStatus");
     return model.statusOf(el ? el.value : studioCurrentStatus);
@@ -2134,6 +2140,19 @@
         : "Create listing"
       : "Save changes";
     var publishLabel = status === "published" ? "Save & publish" : "Save & publish";
+    var editorCat = d.category || formValue("adfCat") || "";
+    var whereNum = editorCat === "stays" ? 9 : 8;
+    // Values that live on destinations but are edited inside the blocks owned by
+    // app-place-details.js. Seeded here because at string-build time the inputs
+    // above are not in the DOM yet.
+    window.__adminSeed = {
+      desc: formValue("adfDesc"),
+      tip: formValue("adfTip"),
+      season: formValue("adfSeason"),
+      temp: formValue("adfTemp"),
+      cat: formValue("adfCat"),
+      formKey: studioFormLoadedKey,
+    };
     return `
       <form class="admin-dest-editor admin-edit-box" data-editor-key="${esc(studioFormLoadedKey)}" onsubmit="return false" aria-label="${isNew ? "New place" : "Edit place"}">
         <input type="hidden" id="adfId" value="${isNew ? "" : Number(d.id)}">
@@ -2143,10 +2162,12 @@
         <div style="padding:0 16px 12px;display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span id="adfStatusPill">${statusBadge(status)}</span><span class="admin-preview-chip">Required fields are marked *</span></div>
         <div class="admin-editor-grid" style="padding:0 16px 16px">
           <div class="admin-editor-main">
+            <div id="adpLayout">${window.adminCardLayoutHtml()}</div>
+
             <details class="admin-form-section-card" open>
-              <summary>1. Public listing</summary>
+              <summary>1. Identity</summary>
               <div class="admin-section-body">
-                <div class="admin-field"><label for="adfName">Place name <span class="admin-required">*</span></label><input id="adfName" value="${valueAttr("adfName")}" placeholder="e.g. Long Beach" autocomplete="off"><p class="admin-field-error" id="adfNameError"></p><div class="admin-hint">Use the name visitors will recognise. This appears in search, cards and the detail sheet.</div></div>
+                <div class="admin-field"><label for="adfName">Place name <span class="admin-required">*</span></label><input id="adfName" value="${valueAttr("adfName")}" placeholder="e.g. BFF Backpacker's Inn" autocomplete="off"><p class="admin-field-error" id="adfNameError"></p><div class="admin-hint">The name visitors will recognise. It appears in search, on the map card and at the top of the sheet.</div></div>
                 <div class="admin-grid-2">
                   <div class="admin-field"><label for="adfCat">Category <span class="admin-required">*</span></label><select id="adfCat">${categories
                     .map(function (k) {
@@ -2154,8 +2175,8 @@
                     })
                     .join(
                       "",
-                    )}</select><p class="admin-field-error" id="adfCatError"></p><div class="admin-hint">Controls the public filter chip and marker colour.</div></div>
-                  <div class="admin-field"><label for="adfBarangay">Barangay / area <span class="admin-required">*</span></label><input id="adfBarangay" list="adfBarangayList" value="${valueAttr("adfBarangay")}" placeholder="e.g. Poblacion or Port Barton"><datalist id="adfBarangayList">${areas
+                    )}</select><p class="admin-field-error" id="adfCatError"></p><div class="admin-hint">The category decides which blocks exist and what they are headed at. Only Accommodation gets rooms and check-in times; other categories get their own "When it's open / find them online" block.</div></div>
+                  <div class="admin-field"><label for="adfBarangay">Barangay / area <span class="admin-required">*</span></label><input id="adfBarangay" list="adfBarangayList" value="${valueAttr("adfBarangay")}" placeholder="e.g. Port Barton"><datalist id="adfBarangayList">${areas
                     .map(function (a) {
                       return `<option value="${esc(a)}"></option>`;
                     })
@@ -2163,62 +2184,53 @@
                       "",
                     )}</datalist><p class="admin-field-error" id="adfBarangayError"></p></div>
                 </div>
-                <div class="admin-field"><label for="adfDesc">Description <span class="admin-required">*</span></label><textarea id="adfDesc" rows="4" placeholder="What is this place, and why should someone visit or use it?">${valueAttr("adfDesc")}</textarea><p class="admin-field-error" id="adfDescError"></p></div>
-                <div class="admin-field"><label for="adfTip">Visitor tip</label><textarea id="adfTip" rows="3" placeholder="Access, hours, fees, cash, road or weather advice">${valueAttr("adfTip")}</textarea></div>
-                <div class="admin-toggle-row"><label for="adfFeatured">Feature in Explore</label><input type="checkbox" id="adfFeatured"${checkedAttr("adfFeatured")}></div>
-                <div class="admin-grid-2">
-                  <div class="admin-field"><label for="adfRating">Rating</label><input id="adfRating" value="${valueAttr("adfRating")}" placeholder="4.8"></div>
-                  <div class="admin-field"><label for="adfTravel">Access / travel time</label><input id="adfTravel" value="${valueAttr("adfTravel")}" placeholder="15 min from Poblacion"></div>
-                  <div class="admin-field"><label for="adfTemp">Typical temperature</label><input id="adfTemp" value="${valueAttr("adfTemp")}" placeholder="29°C"></div>
-                  <div class="admin-field"><label for="adfSeason">Best season</label><input id="adfSeason" value="${valueAttr("adfSeason")}" placeholder="Nov–May"></div>
-                </div>
+                <div class="admin-group-title">Photos</div>
+                <div id="adfGallery">${window.mediaGalleryHtml("adf", "dest")}</div>
+                ${window.mediaVideoHtml("adf", d.videoUrl, d.videoType)}
+                <div class="admin-field"><label for="adfCredit">Photo credit</label><input id="adfCredit" value="${valueAttr("adfCredit")}" placeholder="Photo: Jane Doe, Wikimedia Commons, CC BY 4.0"><div class="admin-hint">Who took them. One line, applies to the whole set. Required when a licence asks for attribution.</div></div>
               </div>
             </details>
 
-            <details class="admin-form-section-card" open>
-              <summary>2. Map location &amp; marker</summary>
+            <div id="adpExtras">${window.adminPlaceExtrasHtml()}</div>
+
+            <details class="admin-form-section-card">
+              <summary id="adpWhereTitle">${whereNum}. Where it is</summary>
               <div class="admin-section-body">
-                <div class="admin-field"><label for="adfMapsLink">Paste a Google Maps link</label><input id="adfMapsLink" placeholder="https://www.google.com/maps/place/..." oninput="adminParseMapsLink()"><div id="adfMapsLinkStatus" class="admin-hint">Full google.com/maps/... links can fill the coordinates below.</div></div>
+                <div class="admin-field"><label for="adfTravel">Short line under the name</label><input id="adfTravel" value="${valueAttr("adfTravel")}" placeholder="4 min walk to the beach"><div class="admin-hint">Shown on the card under the name, next to the barangay.</div></div>
+                <div id="adpWhere">${window.adminPlaceWhereFieldsHtml()}</div>
+                <div class="admin-group-title">Pin on the map</div>
                 <div class="admin-map-search-row">
                   <input id="adfLocationSearch" type="search" placeholder="Search for a place or address" aria-label="Search for a map location" onkeydown="if(event.key==='Enter'){event.preventDefault();adminSearchPinLocation();}">
                   <button type="button" class="admin-mini-btn accent" onclick="adminSearchPinLocation()">Search</button>
                   <button type="button" class="admin-mini-btn" onclick="adminUseMyLocation()" aria-label="Use my current location">${icon("locate-fixed", 16)}</button>
                 </div>
                 <div id="adfGeocodeResults" class="admin-geocode-results" aria-live="polite"></div>
-                <div class="admin-map-guidance" id="adfCoordinatesGuidance" role="status" style="margin-top:10px;">Checking coordinates…</div>
-                <div class="admin-grid-2" style="margin-top:12px">
-                  <div class="admin-field"><label for="adfLat">Latitude</label><input id="adfLat" inputmode="decimal" value="${valueAttr("adfLat")}" placeholder="10.49620" oninput="adminSyncPinFromFields()"><p class="admin-field-error" id="adfCoordinatesError"></p></div>
-                  <div class="admin-field"><label for="adfLng">Longitude</label><input id="adfLng" inputmode="decimal" value="${valueAttr("adfLng")}" placeholder="119.26070" oninput="adminSyncPinFromFields()"></div>
-                </div>
-                <div class="admin-field"><label for="adfColor">Marker colour override</label><input id="adfColor" value="${valueAttr("adfColor", "#0EA5E9")}" placeholder="#0EA5E9"><p class="admin-field-error" id="adfColorError"></p><div class="admin-hint">Leave this as the category colour unless this place needs a distinct marker.</div></div>
-              </div>
-            </details>
-
-            <details class="admin-form-section-card" open>
-              <summary>3. Photos &amp; video</summary>
-              <div class="admin-section-body">
-                <div id="adfGallery">${window.mediaGalleryHtml("adf", "dest")}</div>
-                ${window.mediaVideoHtml("adf", d.videoUrl, d.videoType)}
-                <div class="admin-field"><label for="adfCredit">Photo credit</label><input id="adfCredit" value="${valueAttr("adfCredit")}" placeholder="Photo: Jane Doe, Wikimedia Commons, CC BY 4.0"><div class="admin-hint">Required when a photo has a licence that asks for attribution. Leave blank for your own photos.</div></div>
+                <div class="admin-map-guidance" id="adfCoordinatesGuidance" role="status" style="margin-top:10px;">Checking coordinates...</div>
+                <div class="admin-field" style="margin-top:12px"><label for="adfMapsLink">Or paste a Maps link to place the pin</label><input id="adfMapsLink" placeholder="https://www.google.com/maps/place/..." oninput="adminParseMapsLink()"><div id="adfMapsLinkStatus" class="admin-hint">A full google.com/maps link fills the coordinates. This is a helper, not a saved link.</div></div>
+                <details class="admin-subdetails">
+                  <summary>Pin coordinates</summary>
+                  <div class="admin-grid-2" style="margin-top:12px">
+                    <div class="admin-field"><label for="adfLat">Latitude</label><input id="adfLat" inputmode="decimal" value="${valueAttr("adfLat")}" placeholder="10.49620" oninput="adminSyncPinFromFields()"><p class="admin-field-error" id="adfCoordinatesError"></p></div>
+                    <div class="admin-field"><label for="adfLng">Longitude</label><input id="adfLng" inputmode="decimal" value="${valueAttr("adfLng")}" placeholder="119.26070" oninput="adminSyncPinFromFields()"></div>
+                  </div>
+                </details>
               </div>
             </details>
 
             <details class="admin-form-section-card">
-              <summary>4. Practical details, contacts &amp; facilities</summary>
+              <summary>Internal <span class="admin-cardcount">not on the card</span></summary>
               <div class="admin-section-body">
-                <div class="admin-field"><button type="button" class="admin-save-btn" id="adfAutoFillBtn" onclick="adminAutoFill()">Auto-fill from OpenStreetMap &amp; Wikimedia</button><div id="adfAutoStatus" class="admin-hint">Optional helper. You can still enter everything manually.</div><div id="adfAutoResults"></div></div>
-                <div id="adpExtras" class="admin-extras">${window.adminPlaceExtrasHtml()}</div>
-              </div>
-            </details>
-
-            <details class="admin-form-section-card">
-              <summary>5. Business profile &amp; The Hunt</summary>
-              <div class="admin-section-body">
-                <div class="admin-field"><label for="adfGbp">Google Business Profile URL</label><input id="adfGbp" value="${valueAttr("adfGbp")}" placeholder="https://www.google.com/maps/place/..." oninput="adminParseGbpLink()"><div id="adfGbpStatus" class="admin-hint">Paste the business's Share link. Coordinates are filled in when the link contains them.</div></div>
                 <div class="admin-field"><label for="adfClue">The Hunt clue</label><textarea id="adfClue" rows="3" placeholder="A riddle that hints at this place without naming it.">${valueAttr("adfClue")}</textarea></div>
                 <label class="admin-toggle-row" for="adfHuntSpot"><span>Make this one of the hunting spots</span><input type="checkbox" id="adfHuntSpot"${checkedAttr("adfHuntSpot")}></label>
+                <div id="adpInternal">${window.adminPlaceInternalHtml()}</div>
+                <div class="admin-group-title">Explore &amp; rating</div>
+                <div class="admin-field"><label for="adfRating">Rating <span class="admin-opt">optional</span></label><input id="adfRating" value="${valueAttr("adfRating")}" placeholder="4.8"><div class="admin-hint">Only if a real, checkable score exists. Leave it blank rather than guessing.</div></div>
+                <div class="admin-toggle-row"><label for="adfFeatured">Feature in Explore</label><input type="checkbox" id="adfFeatured"${checkedAttr("adfFeatured")}></div>
+                <div class="admin-field"><label for="adfColor">Marker colour override</label><input id="adfColor" value="${valueAttr("adfColor", "#0EA5E9")}" placeholder="#0EA5E9"><p class="admin-field-error" id="adfColorError"></p><div class="admin-hint">Leave this as the category colour unless this place needs a distinct marker.</div></div>
+                <div class="admin-field"><button type="button" class="admin-save-btn" id="adfAutoFillBtn" onclick="adminAutoFill()">Auto-fill from OpenStreetMap &amp; Wikimedia</button><div id="adfAutoStatus" class="admin-hint">Optional helper. Fills the name, description and pin from OpenStreetMap/Wikimedia — check everything before saving.</div><div id="adfAutoResults"></div></div>
               </div>
             </details>
+
 
             <div class="admin-edit-actions" role="group" aria-label="Place editor actions">
               <button type="button" class="admin-save-btn" id="adfSaveBtn" onclick="adminSaveDest()">${esc(saveLabel)}</button>

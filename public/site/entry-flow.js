@@ -5,13 +5,24 @@
   "use strict";
   const KEY = "sanvic_entry_v1";
   const CONFIG_KEY = "entry_flow_v2";
-  const VERSION = 3;
-  // Only used if a multi-choice step is added again in the Backoffice; the
-  // partners' profiling step itself was retired, so nothing ships with it.
+  const VERSION = 4;
+  // The profiling step asks for four little moments. The count is fixed, so a
+  // saved step with different min/max cannot change how many are required.
   const MULTI_REQUIRED = 4;
+  // Which Explore category each answer narrows to. Kept here so the row of
+  // shortcuts and the saved profile agree on one mapping.
+  const PICK_CATEGORY = {
+    island: "islands",
+    beach: "beaches",
+    food: "food",
+    localspots: "services",
+    active: "adventure",
+    tonight: "nightlife",
+  };
   // Steps the partners asked to take off the site. Kept as ids so a saved
-  // `entry_flow_v2` row from before the cut cannot bring them back.
-  const RETIRED_STEPS = ["feels", "begin"];
+  // `entry_flow_v2` row from before the cut cannot bring them back. `feels`
+  // came back on request; `begin` stays retired.
+  const RETIRED_STEPS = ["begin"];
 
   const DEFAULT_CONFIG = {
     enabled: true,
@@ -305,8 +316,10 @@
             return;
           }
           if (el.checked && !arr.includes(value)) arr.push(value);
-          if (!el.checked) state.answers.feels = arr.filter((v) => v !== value);
-          state.answers.feels = arr;
+          // Unticking has to replace the stored answer, not be overwritten by
+          // the old list: otherwise the box springs back ticked and the four
+          // answers can never be changed.
+          state.answers.feels = el.checked ? arr : arr.filter((v) => v !== value);
         }
         render();
       });
@@ -368,6 +381,13 @@
       identity,
       audience: identity,
       feels: state.answers.feels || [],
+      // The four answers, with the category Explore narrows to, so the pick row
+      // can be rebuilt from the profile alone.
+      picks: feels.map((o) => ({
+        value: o.value || o.id,
+        label: o.label || o.value || o.id,
+        category: PICK_CATEGORY[o.value || o.id] || "",
+      })),
       begin: state.answers.beginValue || "",
       vibeTags: tags,
       nextAction: (begin && begin.nextAction) || (identityOption && identityOption.nextAction) || "discover:all",
@@ -408,8 +428,8 @@
     reveal();
   }
 
-  function openWhenReady() {
-    if (!shouldShow()) return;
+  function openWhenReady(force) {
+    if (!force && !shouldShow()) return;
     completed = false;
     state.step = 0;
     const previous = saved();
@@ -424,6 +444,20 @@
   window.openSanvicWelcome = function () {
     try { localStorage.removeItem(KEY); } catch (_) {}
     openWhenReady();
+  };
+
+  // "Edit" on the Explore pick row: reopen the same four questions, with the
+  // current answers already ticked, and keep the identity answer untouched.
+  window.openSanvicPicks = function () {
+    const previous = saved();
+    const index = steps().findIndex((s) => s.type === "multi");
+    if (index < 0) return;
+    completed = false;
+    openWhenReady(true);
+    state.step = index;
+    state.answers.identityValue = (previous && previous.identity) || "visitor";
+    state.answers.feels = previous && Array.isArray(previous.feels) ? previous.feels.slice() : [];
+    render();
   };
 
   async function init() {

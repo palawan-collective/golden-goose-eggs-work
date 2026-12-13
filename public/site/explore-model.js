@@ -229,8 +229,14 @@
   }
   function filter(places, state, categories) {
     const terms = queryTerms(state.query);
+    // Picks can narrow the directory to several categories at once, because a
+    // visitor chooses four things, not one. A single category chip still wins
+    // whenever it is set.
+    const chosen = Array.isArray(state.categories) ? state.categories.filter(Boolean) : [];
     return places.filter((d) => {
-      if (state.category !== "all" && d.category !== state.category) return false;
+      if (chosen.length) {
+        if (!chosen.includes(d.category)) return false;
+      } else if (state.category !== "all" && d.category !== state.category) return false;
       if (state.area && normalize(d.barangay) !== normalize(state.area)) return false;
       if (!terms.length) return true;
       return score(d, terms, categories) > 0;

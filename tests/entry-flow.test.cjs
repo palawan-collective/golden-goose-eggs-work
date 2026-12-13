@@ -47,26 +47,25 @@ test("the first screen is one welcome line and two choices", () => {
   );
 });
 
-test("the questionnaire is off the site: one step, then the app", () => {
+test("the questionnaire is back: welcome screen, then pick exactly four", () => {
   const ctx = flow();
   const steps = ctx.SANVIC_ENTRY_DEFAULTS.steps;
-  assert.equal(steps.length, 1, "the pick-four and where-to-begin steps are retired");
   assert.equal(steps[0].id, "identity");
-  const flat = JSON.stringify(steps);
-  // None of the wording the partners called cold may ship.
-  for (const line of [
-    "tomorrow at 3pm",
-    "Explore local spots",
-    "Eat somewhere special",
-    "Surf or get active",
-    "Where should we begin",
-    "Pick four little moments",
-  ]) {
-    assert.equal(flat.includes(line), false, line + " is gone");
-  }
+  const legacy = ctx.sanvicCleanEntrySteps([
+    { id: "identity", type: "identity", title: "Welcome to San Vicente", options: [] },
+    { id: "feels", type: "multi", title: "Where do you see yourself tomorrow at 3pm?", options: [] },
+    { id: "begin", type: "single", title: "Where should we begin?", options: [] },
+  ]);
+  assert.equal(
+    legacy.map((s) => s.id).join(","),
+    "identity,feels",
+    "the pick-four step ships and the where-to-begin step stays retired",
+  );
+  const source = read("entry-flow.js");
+  assert.match(source, /const MULTI_REQUIRED = 4/, "exactly four answers");
 });
 
-test("a saved three-step flow is cut back to the welcome screen", () => {
+test("a saved three-step flow keeps the pick-four and drops where-to-begin", () => {
   const ctx = flow();
   const legacy = [
     {
@@ -86,7 +85,7 @@ test("a saved three-step flow is cut back to the welcome screen", () => {
     { id: "begin", type: "single", title: "Where should we begin?", options: [] },
   ];
   const cleaned = ctx.sanvicCleanEntrySteps(legacy);
-  assert.equal(cleaned.length, 1);
+  assert.equal(cleaned.map((s) => s.id).join(","), "identity,feels");
   assert.equal(cleaned[0].terse, true, "the first screen keeps the partners' cut");
   assert.equal(cleaned[0].title, "Welcome to San Vicente");
   // A step the partners add later has its own id and is left alone.

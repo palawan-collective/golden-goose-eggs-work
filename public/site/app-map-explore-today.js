@@ -647,6 +647,9 @@ async function loadDataFromSupabase() {
   applySplashText();
   window.destinations = destinations;
   dataReady = true;
+  // The visitor's four picks become Explore's starting filter, once the
+  // directory is actually in. Until then the map has nothing to narrow.
+  if (typeof sanvicPicksApplied !== "undefined" && !sanvicPicksApplied) applySanvicPicks(true);
   syncPartnerDemoUI();
   if (document.getElementById("exploreSheet")?.classList.contains("open")) renderExploreContent();
   if (document.getElementById("todayPanel")?.classList.contains("open")) renderTodayContent();
@@ -2507,6 +2510,8 @@ try {
 const exploreState = {
   query: "",
   category: "all",
+  // Categories answered in the first-visit picks. Empty means "no picks filter".
+  categories: [],
   area: "",
   snap: 2,
   selected: null,
@@ -2814,13 +2819,14 @@ function renderExploreContent() {
   const transportChip = hasTransportCategory
     ? ""
     : `<button class="es-chip es-chip-door" data-transport="1" aria-label="Open getting around: jeepney, bus and shuttle timetables" onclick="if(window.sanvicGettingAround) sanvicGettingAround.open()">${lucideSvg("bus", 14)}<span class="es-chip-label">Transportation</span></button>`;
+  const chipsOn = (exploreState.categories || []).length === 0;
   const chipHtml =
-    `<button class="es-chip ${exploreState.category === "all" ? "accent" : ""}" data-category="all" aria-pressed="${exploreState.category === "all"}" onclick="selectExploreCategory('all')"><span class="es-chip-label">All places</span></button>` +
+    `<button class="es-chip ${chipsOn && exploreState.category === "all" ? "accent" : ""}" data-category="all" aria-pressed="${chipsOn && exploreState.category === "all"}" onclick="selectExploreCategory('all',1)"><span class="es-chip-label">All places</span></button>` +
     transportChip +
     keys
       .map(
         (k) =>
-          `<button class="es-chip ${exploreState.category === k ? "accent" : ""}" data-category="${escT(k)}" aria-pressed="${exploreState.category === k}" onclick="selectExploreCategory(this.dataset.category)">${catDot(k)}<span class="es-chip-label">${escT(catStyle[k].label)}</span></button>`,
+          `<button class="es-chip ${exploreState.category === k ? "accent" : ""}" data-category="${escT(k)}" aria-pressed="${exploreState.category === k}" onclick="selectExploreCategory(this.dataset.category,1)">${catDot(k)}<span class="es-chip-label">${escT(catStyle[k].label)}</span></button>`,
       )
       .join("");
   ribbon.innerHTML = chipHtml;
@@ -2846,6 +2852,7 @@ function renderExploreContent() {
   document.getElementById("esReset").hidden =
     !exploreState.query &&
     exploreState.category === "all" &&
+    !(exploreState.categories || []).length &&
     !exploreState.area &&
     !exploreState.nearby;
   document.getElementById("esNearby").setAttribute("aria-pressed", String(exploreState.nearby));
@@ -2868,8 +2875,8 @@ function renderExploreContent() {
   // The filter block's height changes with the ribbon, so it is re-measured on
   // every render rather than only once.
   if (typeof window.syncExploreFiltersHeight === "function") window.syncExploreFiltersHeight();
-}
-// Explore's filter block steps aside while the places scroll, then returns at the
+  renderSanvicPicks();
+}// Explore's filter block steps aside while the places scroll, then returns at the
 // top. Its resting height is measured, because the ribbon wraps as categories
 // come and go.
 (function bindExploreFiltersCollapse() {
@@ -2946,9 +2953,13 @@ function renderMapSearchResults() {
     })
     .join("");
 }
-function selectExploreCategory(category) {
+function selectExploreCategory(category, clearPicks) {
   exploreState.category = category;
-  // “All places” is the return to the map's clean landing state, not another
+  // A category chip replaces the pick filter rather than stacking with it, so
+  // the row of chips always says exactly what is being shown. Only the chip
+  // itself may do that — a route or an onboarding shortcut keeps the picks.
+  if (clearPicks) exploreState.categories = [];
+  // "All places" is the return to the map's clean landing state, not another
   // category layer. A stale highlighted row must not keep a place-focused map
   // alive after that reset.
   if (category === "all") exploreState.selected = null;
@@ -2967,6 +2978,7 @@ function resetExploreFilters() {
   Object.assign(exploreState, {
     query: "",
     category: "all",
+    categories: [],
     area: "",
     nearby: false,
     selected: null,
@@ -2980,6 +2992,96 @@ function resetExploreFilters() {
   renderMapSearchResults();
   fitExploreResults();
 }
+/* YOUR PICKS ---------------------------------------------------------------
+   The four answers from the first-visit questions become one row of shortcuts
+   above the categories. Tapping narrows the list, tapping again drops it, and
+   Edit reopens the same four questions. No other filter changes behaviour. */
+const SANVIC_PROFILE_KEY = "sanvic_entry_v1";
+const PICK_CATEGORY = {
+  island: "islands",
+  beach: "beaches",
+  food: "food",
+  localspots: "services",
+  active: "adventure",
+  tonight: "nightlife",
+};
+function sanvicPicks() {
+  let profile = null;
+  try {
+    profile = JSON.parse(localStorage.getItem(SANVIC_PROFILE_KEY) || "null");
+  } catch (e) {
+    profile = null;
+  }
+  const saved = profile && Array.isArray(profile.picks) ? profile.picks : [];
+  const seen = {};
+  return saved
+    .map((p) => ({
+      value: String(p.value || ""),
+      label: String(p.label || p.value || ""),
+      category: p.category || PICK_CATEGORY[p.value] || "",
+    }))
+    .filter((p) => {
+      if (!p.category || seen[p.category]) return false;
+      seen[p.category] = true;
+      return true;
+    });
+}
+function renderSanvicPicks() {
+  const host = document.getElementById("esPicks");
+  if (!host) return;
+  const picks = sanvicPicks();
+  if (!picks.length) {
+    host.hidden = true;
+    host.innerHTML = "";
+    return;
+  }
+  host.hidden = false;
+  const active = exploreState.categories || [];
+  host.innerHTML =
+    '<span class="es-picks-label">Your picks</span>' +
+    picks
+      .map(
+        (p) =>
+          `<button class="es-chip es-pick${active.includes(p.category) ? " accent" : ""}" data-pick="${escT(p.category)}" aria-pressed="${active.includes(p.category)}" onclick="toggleSanvicPick(this.dataset.pick)"><span class="es-chip-label">${escT(p.label)}</span></button>`,
+      )
+      .join("") +
+    `<button class="es-chip es-pick-edit" onclick="if(window.openSanvicPicks) window.openSanvicPicks()">${lucideSvg("pencil", 12)}<span class="es-chip-label">Edit</span></button>`;
+}
+function toggleSanvicPick(category) {
+  if (!category) return;
+  const active = Array.isArray(exploreState.categories) ? exploreState.categories.slice() : [];
+  const at = active.indexOf(category);
+  if (at === -1) active.push(category);
+  else active.splice(at, 1);
+  exploreState.categories = active;
+  exploreState.category = "all";
+  renderExploreContent();
+  syncExploreMap();
+  fitExploreResults();
+}
+// After the questions, and on every visit for a visitor who already answered
+// them, Explore opens narrowed to what they chose. "Show all" still wins: it
+// clears the row, and nothing re-applies it until the picks are edited.
+let sanvicPicksApplied = false;
+function applySanvicPicks(silent) {
+  const cats = sanvicPicks().map((p) => p.category);
+  exploreState.categories = cats;
+  if (cats.length) {
+    exploreState.category = "all";
+    exploreState.query = "";
+  }
+  sanvicPicksApplied = true;
+  // During boot the map and pin layers are still being built, so the state is
+  // set silently and the normal render that follows paints it.
+  if (silent) return;
+  renderExploreContent();
+  syncExploreMap();
+  fitExploreResults();
+}
+window.addEventListener("sanvic:entry-complete", function () {
+  sanvicPicksApplied = false;
+  applySanvicPicks();
+});
 function fitExploreResults() {
   if (!map) return;
   const coords = exploreResults()

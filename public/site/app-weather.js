@@ -373,14 +373,17 @@ async function renderPlaceExtras(d) {
   }
   if (!d || d.id == null) return;
   let row = null;
+  // place_rooms only exists after the card-layout migration, so the wide select
+  // is attempted first and the original one is the fallback. A missing table
+  // must never take the whole sheet down.
+  const wideSelect =
+    "id,place_details(*),place_contacts(*),place_links(*),place_amenities(*),place_rooms(*)";
+  const baseSelect = "id,place_details(*),place_contacts(*),place_links(*),place_amenities(*)";
   try {
-    const { data, error } = await sb
-      .from("destinations")
-      .select("id,place_details(*),place_contacts(*),place_links(*),place_amenities(*)")
-      .eq("id", d.id)
-      .maybeSingle();
-    if (error) throw error;
-    row = data;
+    let res = await sb.from("destinations").select(wideSelect).eq("id", d.id).maybeSingle();
+    if (res.error) res = await sb.from("destinations").select(baseSelect).eq("id", d.id).maybeSingle();
+    if (res.error) throw res.error;
+    row = res.data;
   } catch (err) {
     console.warn("[SANVIC] Place details failed to load:", err);
     return;
@@ -391,17 +394,6 @@ async function renderPlaceExtras(d) {
 
   const det = Array.isArray(row.place_details) ? row.place_details[0] : row.place_details;
   const statsBox = document.getElementById("deStats");
-  if (det && det.hours && statsBox) {
-    const emptyHours = statsBox.querySelector(".dest-exp-stat strong")?.textContent === "Hours";
-    if (emptyHours) {
-      statsBox.innerHTML = `<div class="dest-exp-stat"><strong>Hours</strong><span>${escapeHtml(det.hours)}</span></div>`;
-    } else {
-      statsBox.insertAdjacentHTML(
-        "beforeend",
-        `<div class="dest-exp-stat"><strong>Hours</strong><span>${escapeHtml(det.hours)}</span></div>`,
-      );
-    }
-  }
   const contacts = (row.place_contacts || [])
     .slice()
     .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
@@ -414,6 +406,26 @@ async function renderPlaceExtras(d) {
     const phone = String(phoneContact.value).trim();
     callAction.href = "tel:" + phone.replace(/[^0-9+]/g, "");
     callAction.style.display = "flex";
+  }
+  const messageAction = document.getElementById("deMessage");
+  if (messageAction) {
+    messageAction.style.display = "none";
+    messageAction.removeAttribute("href");
+    const msgContact = contacts.find(
+      (c) =>
+        ["whatsapp", "viber", "messenger"].includes(String(c.kind || "").toLowerCase()) &&
+        String(c.value || "").trim(),
+    );
+    if (msgContact) {
+      const v = String(msgContact.value).trim();
+      messageAction.href =
+        String(msgContact.kind).toLowerCase() === "whatsapp"
+          ? "https://wa.me/" + v.replace(/[^0-9]/g, "")
+          : /^https?:/i.test(v)
+            ? v
+            : "https://" + v;
+      if (messageAction.href) messageAction.style.display = "flex";
+    }
   }
   const links = (row.place_links || [])
     .slice()
@@ -438,20 +450,77 @@ async function renderPlaceExtras(d) {
         ? "message-circle"
         : "phone";
 
+  // Which blocks the owner switched off. Gallery, facts, actions and about are
+  // already in the sheet, so they are hidden with one attribute on the sheet;
+  // the blocks below are simply not built.
+  const hidden = new Set(((det && det.card_blocks) || []).map(String));
+  const sheet = document.getElementById("destSheet");
+  if (sheet) {
+    if (hidden.size)
+      sheet.setAttribute("data-card-blocks", [...hidden].map((k) => "no-" + k).join(" "));
+    else sheet.removeAttribute("data-card-blocks");
+  }
+
+  // The rate is a decision, not a fact. Booking.com, Agoda, Airbnb and the front
+  // desk all quote differently, so the card quotes only what the owner chose.
+  const priceMode = String((det && det.price_mode) || "hidden");
+  const peso = (n) => "\u20b1" + Number(n).toLocaleString("en-PH");
+  const rooms = (row.place_rooms || [])
+    .slice()
+    .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0))
+    .filter((r) => String(r.name || "").trim());
+  const rates = rooms.map((r) => Number(r.rate)).filter((n) => Number.isFinite(n) && n > 0);
+  const rateUnit = det && det.price_unit ? " / " + det.price_unit : "";
+  let priceLine = "";
+  if (priceMode === "from") {
+    const from =
+      det && det.price_from != null
+        ? Number(det.price_from)
+        : rates.length
+          ? Math.min(...rates)
+          : null;
+    if (from) priceLine = "From " + peso(from) + rateUnit;
+  } else if (priceMode === "range" && rates.length) {
+    priceLine = peso(Math.min(...rates)) + " \u2013 " + peso(Math.max(...rates)) + rateUnit;
+  } else if (priceMode === "fixed" && det && det.price_from != null) {
+    priceLine = peso(det.price_from) + rateUnit;
+  }
+
+  // Quick facts strip under the title (the BFF card's 3-column row). Curated
+  // details replace the generic stats when the place has any.
+  if (det && statsBox && !hidden.has("facts")) {
+    const isStay = typeof cardPlanFor === "function" && cardPlanFor(d.category).isStay;
+    const cells = [];
+    if (priceLine) cells.push(["From", priceLine]);
+    if (isStay) {
+      if (det.check_in) cells.push(["Check-in", det.check_in]);
+      if (det.check_out) cells.push(["Check-out", det.check_out]);
+      if (rooms.length) {
+        const totalRooms = rooms.reduce((n, r) => n + (Number(r.room_count) || 0), 0);
+        cells.push([
+          "Rooms",
+          (totalRooms ? totalRooms + " in " : "") + rooms.length + (rooms.length === 1 ? " type" : " types"),
+        ]);
+      }
+    } else {
+      if (det.hours) cells.push(["Hours", det.hours]);
+      const when = det.best_time || (d.stats && d.stats.season);
+      if (when) cells.push([det.best_time ? "Best time" : "Season", when]);
+      if (det.entrance_fee) cells.push(["Entry", det.entrance_fee]);
+      if (det.check_in) cells.push(["Open from", det.check_in]);
+    }
+    if (cells.length)
+      statsBox.innerHTML = cells
+        .map(
+          ([label, value]) =>
+            `<div class="dest-exp-stat"><strong>${escapeHtml(label)}</strong><span>${escapeHtml(String(value))}</span></div>`,
+        )
+        .join("");
+  }
+
+  // Hours, price, check-in/out and best time live in the strip under the
+  // title now; this block keeps only what the strip has no room for.
   const facts = [];
-  if (det && det.hours) facts.push(["clock", det.hours]);
-  if (det && det.price_from != null)
-    facts.push([
-      "banknote",
-      "From ₱" +
-        Number(det.price_from).toLocaleString() +
-        (det.price_unit ? " / " + det.price_unit : ""),
-    ]);
-  else if (det && det.price_range) facts.push(["banknote", det.price_range]);
-  if (det && det.entrance_fee) facts.push(["ticket", det.entrance_fee]);
-  if (det && det.check_in) facts.push(["key", "Check-in " + det.check_in]);
-  if (det && det.check_out) facts.push(["key", "Check-out " + det.check_out]);
-  if (det && det.best_time) facts.push(["sunset", det.best_time]);
   if (det && det.payment_methods && det.payment_methods.length)
     facts.push(["banknote", det.payment_methods.join(", ")]);
   if (det && det.languages && det.languages.length) facts.push(["globe", det.languages.join(", ")]);
@@ -468,9 +537,48 @@ async function renderPlaceExtras(d) {
     return { label: a ? a.label : k, icon: a ? a.icon : null };
   });
 
+  const roomChips = (r) =>
+    [
+      r.sleeps ? "Sleeps " + r.sleeps : "",
+      r.bath === "private" ? "Private bath" : r.bath === "shared" ? "Shared bath" : "",
+      r.cooling === "aircon"
+        ? "Air-con"
+        : r.cooling === "fan"
+          ? "Fan"
+          : r.cooling === "both"
+            ? "Air-con + fan"
+            : "",
+      r.room_count ? r.room_count + " rooms" : "",
+      r.note || "",
+    ]
+      .filter(Boolean)
+      .map((t) => `<span>${escapeHtml(String(t))}</span>`)
+      .join("");
+
+  const roomsBlock =
+    !hidden.has("rooms") && rooms.length
+      ? `<div class="dex-block">
+      <div class="dex-title">${lucideSvg("bed-double", 12)} Rooms</div>
+      <div class="dex-rooms">${rooms
+        .map(
+          (r) => `<div class="dex-room">
+          <div class="dex-room-top"><span class="dex-room-name">${escapeHtml(r.name)}</span>${
+            priceMode !== "hidden" && r.rate
+              ? `<span class="dex-room-rate">${peso(r.rate)}</span>`
+              : ""
+          }</div>
+          <div class="dex-room-meta">${roomChips(r)}</div>
+        </div>`,
+        )
+        .join("")}</div>
+      ${det && det.price_note ? `<div class="dex-room-note">${escapeHtml(det.price_note)}</div>` : ""}
+    </div>`
+      : "";
+
   const html = `
+    ${roomsBlock}
     ${
-      whereLines.length
+      !hidden.has("where") && whereLines.length
         ? `<div class="dex-block">
       <div class="dex-title">${lucideSvg("map-pin", 12)} Where and how to reach it</div>
       ${whereLines.map((l) => `<div class="dex-line">${escapeHtml(l)}</div>`).join("")}
@@ -478,7 +586,7 @@ async function renderPlaceExtras(d) {
         : ""
     }
     ${
-      facts.length
+      !hidden.has("know") && facts.length
         ? `<div class="dex-block">
       <div class="dex-title">Good to know</div>
       <div class="dex-facts">${facts.map(([ic, t]) => `<span class="dex-fact">${lucideSvg(ic, 12)} ${escapeHtml(String(t))}</span>`).join("")}</div>
@@ -486,7 +594,7 @@ async function renderPlaceExtras(d) {
         : ""
     }
     ${
-      contacts.length
+      !hidden.has("know") && contacts.length
         ? `<div class="dex-block">
       <div class="dex-title">Contact</div>
       <div class="dex-links">${contacts
@@ -502,44 +610,46 @@ async function renderPlaceExtras(d) {
                 : kind === "viber" || kind === "messenger"
                   ? safeUrl(v)
                   : "tel:" + v.replace(/[^0-9+]/g, "");
-          return `<a class="dex-link" href="${escapeHtml(href)}"${kind === "email" || kind === "phone" || kind === "mobile" ? "" : ' target="_blank" rel="noopener noreferrer"'}>${lucideSvg(contactIcon(kind), 12)} ${escapeHtml((c.label ? c.label + ": " : "") + v)}</a>`;
+          return `<a class="dex-link" href="${escapeHtml(href)}"${kind === "email" || kind === "phone" || kind === "mobile" ? "" : ' target="_blank" rel="noopener noreferrer"'}><span class="dex-link-ic">${lucideSvg(contactIcon(kind), 14)}</span><span class="dex-link-tx"><b>${escapeHtml((c.label ? c.label + ": " : "") + v)}</b></span><span class="dex-link-go">&rsaquo;</span></a>`;
         })
         .join("")}</div>
     </div>`
         : ""
     }
     ${
-      links.length
+      !hidden.has("book") && links.length
         ? `<div class="dex-block">
-      <div class="dex-title">Find them online</div>
+      <div class="dex-title">${lucideSvg("external-link", 12)} ${escapeHtml((typeof cardPlanFor === "function" ? cardPlanFor(d.category).book : "Where to book"))}${priceMode === "hidden" && typeof cardPlanFor === "function" && cardPlanFor(d.category).isStay ? '<span style="margin-left:auto;letter-spacing:0;text-transform:none;font-weight:500">live price</span>' : ""}</div>
       <div class="dex-links">${links
         .map((l) => {
           const url = safeUrl(l.url);
           if (!url) return "";
           const label = (LINK_KINDS.find((x) => x[0] === l.kind) || [])[1] || l.label || "Link";
-          return `<a class="dex-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer">${lucideSvg("external-link", 12)} ${escapeHtml(label)}</a>`;
+          const channel = ["booking", "agoda", "airbnb", "website", "other", "menu", "order", "reserve"].indexOf(l.kind) >= 0;
+          const sub = l.label || (channel && priceMode === "hidden" ? (typeof cardPlanFor === "function" && cardPlanFor(d.category).isStay ? "Check live price" : "See details") : "");
+          return `<a class="dex-link" href="${escapeHtml(url)}" target="_blank" rel="noopener noreferrer"><span class="dex-link-ic">${lucideSvg("external-link", 14)}</span><span class="dex-link-tx"><b>${escapeHtml(label)}</b>${sub ? `<span class="dex-link-sub">${escapeHtml(sub)}</span>` : ""}</span><span class="dex-link-go">&rsaquo;</span></a>`;
         })
         .join("")}</div>
     </div>`
         : ""
     }
     ${
-      amenities.length
+      !hidden.has("facilities") && amenities.length
         ? `<div class="dex-block">
-      <div class="dex-title">What it has</div>
+      <div class="dex-title">${escapeHtml((typeof cardPlanFor === "function" ? cardPlanFor(d.category).has : "What it has"))}</div>
       <div class="dex-amen">${amenities.map((a) => `<span>${a.icon ? lucideSvg(a.icon, 12) : ""} ${escapeHtml(a.label)}</span>`).join("")}</div>
     </div>`
         : ""
     }
     ${
-      det && det.policies
+      !hidden.has("know") && det && det.policies
         ? `<div class="dex-block">
-      <div class="dex-title">Rules and policy</div>
+      <div class="dex-title">${escapeHtml((typeof cardPlanFor === "function" && cardPlanFor(d.category).isStay ? "Rules and policy" : "Good to know"))}</div>
       <div class="dex-line">${escapeHtml(det.policies)}</div>
     </div>`
         : ""
     }
-    ${det && (det.verified_at || det.source) ? `<div class="dex-src">${det.verified_at ? "Details confirmed " + escapeHtml(String(det.verified_at).slice(0, 10)) : "Details not yet confirmed"}${det.source ? " · " + escapeHtml(det.source) : ""}</div>` : ""}`;
+    ${det && (det.verified_at || det.source) ? `<div class="dex-src">${det.verified_at ? "Details confirmed " + escapeHtml(String(det.verified_at).slice(0, 10)) : "Details not yet confirmed"}${det.source ? " \u00b7 " + escapeHtml(det.source) : ""}</div>` : ""}`;
 
   box.innerHTML = html;
 }
@@ -924,15 +1034,14 @@ function openDest(d, recordHistory = true) {
   }
   document.getElementById("dcRating").textContent = stats.rating ? String(stats.rating) : "";
   document.getElementById("dcTravel").textContent = stats.travel || d.barangay || "";
-  document.getElementById("deBarangay").textContent = d.barangay
-    ? "Barangay " + d.barangay
-    : "San Vicente, Palawan";
+  document.getElementById("deBarangay").textContent =
+    (d.barangay ? d.barangay : "San Vicente") +
+    (stats.travel ? " \u00b7 " + stats.travel : "");
   const cat = document.getElementById("deCat");
   cat.textContent = category.label;
   cat.style.background = category.bg;
   cat.style.color = category.color;
   const statRows = [
-    stats.travel ? ["Access", stats.travel] : null,
     stats.season ? ["Season", stats.season] : null,
     stats.rating ? ["Listed rating", stats.rating + " · source not supplied"] : null,
   ].filter(Boolean);

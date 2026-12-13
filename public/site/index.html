@@ -1218,6 +1218,13 @@ svg.lucide{vertical-align:-.15em}
   .es-chip{flex-shrink:0;font-size:.72rem;font-weight:600;padding:6px 12px;border-radius:999px;
     background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);color:rgba(255,255,255,.85);cursor:pointer;white-space:nowrap}
   .es-chip.accent{background:rgba(20,184,166,.12);border-color:rgba(20,184,166,.28);color:rgba(153,246,228,.95)}
+  /* The visitor's four answers, directly above the categories. */
+  .es-picks{display:flex;align-items:center;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;
+    scrollbar-width:none;padding:0 0 6px}
+  .es-picks::-webkit-scrollbar{display:none}
+  .es-picks-label{flex:0 0 auto;font-size:.6rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;
+    color:rgba(232,220,200,.7);padding-right:2px}
+  .es-pick-edit{border-style:dashed;color:rgba(255,255,255,.72)}
   .es-body{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:4px 14px calc(24px + var(--safe-bottom,0px));
     display:none;flex-direction:column;gap:14px}
   .explore-sheet.l2 .es-body,.explore-sheet.l3 .es-body{display:flex}
@@ -1330,6 +1337,7 @@ svg.lucide{vertical-align:-.15em}
     <button id="esMoreFilters" class="es-more-filters" aria-expanded="false" onclick="toggleExploreFilters()">More filters</button>
     <div class="es-filter-row"><label class="es-area-label"><span class="sr-only">Barangay</span><select id="esArea" onchange="selectExploreArea(this.value)"><option value="">All barangays</option></select></label><button id="esNearby" class="es-action" aria-pressed="false" onclick="locateUser(true)">Near me</button></div>
     <label class="stay-row es-stay-row"><span>Staying in</span><select id="staySelect" onchange="setStayBarangay(this.value)"><option value="">Not set</option></select></label>
+    <div class="es-picks" id="esPicks" aria-label="Your picks" hidden></div>
     <div class="es-ribbon" id="esRibbon" aria-label="Place categories"></div>
     <div class="es-results-heading"><span id="esResultCount" role="status">Loading places…</span><button id="esReset" onclick="resetExploreFilters()" hidden>Show all</button><button class="es-fit" onclick="fitExploreResults()">Fit on map</button></div>
     <p class="es-data-status" id="esDataStatus" role="status"></p>
@@ -1374,7 +1382,28 @@ svg.lucide{vertical-align:-.15em}
     <div class="dest-exp-cat" id="deCat"></div>
     <h2 class="dest-exp-title" id="deTitle"></h2>
     <p class="detail-barangay" id="deBarangay"></p>
+    <div class="dest-exp-stats" id="deStats"></div>
     <div class="dest-exp-actions dest-primary-actions">
+      <a class="dest-exp-btn" id="deCall" href="" style="display:none">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 11.19 18a19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.09 3.18 2 2 0 0 1 4.08 1h3a2 2 0 0 1 2 1.72c.12.96.35 1.9.69 2.8a2 2 0 0 1-.45 2.11L8.05 8.9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.84.57 2.8.69A2 2 0 0 1 22 16.92z"/></svg>
+        Call
+      </a>
+      <a class="dest-exp-btn" id="deMessage" href="" style="display:none" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Message
+      </a>
+      <button class="dest-exp-btn primary" id="deDirections">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
+        Directions
+      </button>
+    </div>
+    <h3 class="dex-title dex-about-title" id="deAboutTitle"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></svg> About</h3>
+    <p class="dest-exp-desc collapsed" id="deDesc"></p>
+    <button class="dest-readmore" id="deReadMore" onclick="toggleReadMore()">Read more</button>
+    <div class="dest-exp-tip" id="deTip"></div>
+    <div class="dest-exp-extras" id="deExtras"></div>
+    <div class="dest-community" id="deCommunity" hidden></div>
+    <div class="dest-exp-actions dest-secondary-actions">
       <button class="dest-exp-btn" id="deSaveBtn" aria-label="Save this place" onclick="handleDestSaveClick()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>
         Save
@@ -1383,22 +1412,6 @@ svg.lucide{vertical-align:-.15em}
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 10.7 6.8-4.4M8.6 13.3l6.8 4.4"/></svg>
         Share
       </button>
-      <button class="dest-exp-btn primary" id="deDirections">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
-        Directions
-      </button>
-      <a class="dest-exp-btn" id="deCall" href="" style="display:none">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.8 19.8 0 0 1 11.19 18a19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.09 3.18 2 2 0 0 1 4.08 1h3a2 2 0 0 1 2 1.72c.12.96.35 1.9.69 2.8a2 2 0 0 1-.45 2.11L8.05 8.9a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.84.57 2.8.69A2 2 0 0 1 22 16.92z"/></svg>
-        Call
-      </a>
-    </div>
-    <p class="dest-exp-desc collapsed" id="deDesc"></p>
-    <button class="dest-readmore" id="deReadMore" onclick="toggleReadMore()">Read more</button>
-    <div class="dest-exp-stats" id="deStats"></div>
-    <div class="dest-exp-tip" id="deTip"></div>
-    <div class="dest-community" id="deCommunity" hidden></div>
-    <div class="dest-exp-extras" id="deExtras"></div>
-    <div class="dest-exp-actions dest-secondary-actions">
       <button class="dest-exp-btn" id="deTips" onclick="togglePlaceTips()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
         Leave a tip
@@ -2397,16 +2410,59 @@ svg.lucide{vertical-align:-.15em}
   /* Safety net: inside the place sheet nothing may ever fall back to a native
      button look, whatever gets added later. */
   .dest-sheet button:not([class]),.dest-sheet button[class=""]{-webkit-appearance:none;appearance:none;background:rgba(255,255,255,.05);color:var(--white-soft);border:1px solid var(--glass-border);border-radius:12px;font-family:var(--font-body);padding:10px 14px}
-  .dex-block{display:flex;flex-direction:column;gap:5px}
-  .dex-title{font-size:.66rem;letter-spacing:.1em;text-transform:uppercase;color:rgba(255,255,255,.4);font-weight:700}
-  .dex-line{font-size:.82rem;line-height:1.5;color:rgba(255,255,255,.82)}
+  .dex-block{display:flex;flex-direction:column;gap:5px;margin-top:20px}
+  .dex-title{font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.55);font-weight:700;display:flex;align-items:center;gap:7px;margin-bottom:8px}
+  .dex-title svg{color:#2dd4bf;flex:none}
+  .dex-about-title{margin-top:20px}
+  .dex-line{font-size:.86rem;line-height:1.55;color:rgba(255,255,255,.82)}
   .dex-facts{display:flex;flex-wrap:wrap;gap:6px}
   .dex-fact{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);font-size:.72rem;color:rgba(255,255,255,.8)}
-  .dex-links{display:flex;flex-wrap:wrap;gap:6px}
-  .dex-link{display:inline-flex;align-items:center;gap:5px;padding:7px 12px;border-radius:999px;border:1px solid rgba(20,184,166,.35);background:rgba(20,184,166,.1);color:#a7f3d0;font-size:.74rem;font-weight:600;text-decoration:none}
+  .dex-links{display:flex;flex-direction:column;gap:8px}
+  .dex-link{display:flex;align-items:center;gap:12px;width:100%;box-sizing:border-box;padding:12px 14px;border-radius:14px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:rgba(255,255,255,.92);font-size:.86rem;font-weight:600;text-decoration:none}
+  .dex-link-ic{display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;flex:none;border-radius:10px;background:rgba(20,184,166,.14);color:#5eead4}
+  .dex-link-ic svg{width:17px;height:17px}
+  .dex-link-tx{min-width:0;display:flex;flex-direction:column;gap:1px}
+  .dex-link-tx b{font-size:.86rem;font-weight:700;color:rgba(255,255,255,.95);overflow-wrap:anywhere}
+  .dex-link-go{margin-left:auto;flex:none;color:rgba(255,255,255,.4);font-size:1rem}
+  /* Quick facts strip under the title, like the approved BFF card. */
+  #destSheet .dest-exp-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(92px,1fr));gap:10px;background:rgba(255,255,255,.045);border-top:1px solid rgba(255,255,255,.08);border-bottom:1px solid rgba(255,255,255,.08);padding:13px 20px;margin:14px -20px 0}
+  #destSheet .dest-exp-stat{display:flex;flex-direction:column;align-items:flex-start;gap:3px;min-width:0}
+  #destSheet .dest-exp-stat strong{font-size:.58rem;letter-spacing:.12em;text-transform:uppercase;color:rgba(255,255,255,.45);font-weight:700}
+  #destSheet .dest-exp-stat span{font-size:.86rem;font-weight:600;color:var(--white-soft);line-height:1.3}
+  /* Big Call / Message / Directions row. */
+  #destSheet .dest-primary-actions{display:flex;gap:10px;margin:16px 0 4px}
+  #destSheet .dest-primary-actions .dest-exp-btn{flex:1 1 0;min-width:0;min-height:58px;border-radius:16px;flex-direction:column;gap:5px;padding:10px 6px;font-size:.8rem;font-weight:700}
+  #destSheet .dest-primary-actions .dest-exp-btn svg{width:20px;height:20px}
+  #destSheet #deCall{background:#2dd4bf;border-color:transparent;color:#052e26}
+  #destSheet #deCall svg{opacity:1}
+  #destSheet .dest-primary-actions #deDirections{background:rgba(255,255,255,.04)}
+  #destSheet .dest-community{margin-top:26px;border-top:1px solid rgba(255,255,255,.08);padding-top:16px}
   .dex-amen{display:flex;flex-wrap:wrap;gap:5px}
   .dex-amen span{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.06);font-size:.7rem;color:rgba(255,255,255,.72)}
   .dex-src{font-size:.62rem;color:rgba(255,255,255,.32)}
+  /* Rooms: one row per type, the thing a traveller actually compares. */
+  .dex-rooms{display:flex;flex-direction:column;gap:6px}
+  .dex-room{padding:9px 11px;border-radius:12px;background:rgba(255,255,255,.035);border:1px solid rgba(255,255,255,.07)}
+  .dex-room-top{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+  .dex-room-name{font-size:.82rem;font-weight:700;color:rgba(255,255,255,.92)}
+  .dex-room-rate{font-size:.82rem;font-weight:700;color:#5eead4;white-space:nowrap}
+  .dex-room-meta{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:4px;font-size:.7rem;color:rgba(255,255,255,.55)}
+  .dex-room-meta span{display:inline-flex;align-items:center;gap:4px}
+  .dex-room-note{margin-top:6px;font-size:.68rem;line-height:1.45;color:rgba(255,255,255,.45)}
+  .dex-link-sub{display:block;font-size:.74rem;font-weight:500;color:rgba(255,255,255,.5)}
+  /* Card layout: a block switched off in the Backoffice is switched off here.
+     Inline styles on the action buttons win, so these three need !important. */
+  #destSheet[data-card-blocks~="no-gallery"] #dePhoto,
+  #destSheet[data-card-blocks~="no-gallery"] #deCredit{display:none}
+  #destSheet[data-card-blocks~="no-facts"] #deStats{display:none}
+  #destSheet[data-card-blocks~="no-about"] #deDesc,
+  #destSheet[data-card-blocks~="no-about"] #deAboutTitle,
+  #destSheet[data-card-blocks~="no-about"] #deReadMore{display:none}
+  #destSheet[data-card-blocks~="no-actions"] #deSaveBtn,
+  #destSheet[data-card-blocks~="no-actions"] #deShare,
+  #destSheet[data-card-blocks~="no-actions"] #deDirections,
+  #destSheet[data-card-blocks~="no-actions"] #deMessage,
+  #destSheet[data-card-blocks~="no-actions"] #deCall{display:none!important}
   .hunt-reward-badge{align-self:flex-start;background:#fbbf24;color:#78350f;padding:4px 10px;border-radius:999px;font-size:.65rem;font-weight:800;letter-spacing:.5px}
   .hunt-reward-t{color:#fff;font-size:1.05rem;font-weight:700;margin-top:8px}
   .hunt-reward-s{color:rgba(255,255,255,.75);font-size:.75rem;line-height:1.5;margin-top:4px}
@@ -2495,7 +2551,7 @@ svg.lucide{vertical-align:-.15em}
   // any JS file. Never trust a ?v= from the page URL — visitors arrive with
   // stale ?v= tokens (bookmarks, share links, published-site wrappers) that
   // pin browsers to old cached bundles, which is how mobile nav broke.
-  window.SANVIC_DEPLOY_VERSION = '2026-12-08-route-bar-v11';
+  window.SANVIC_DEPLOY_VERSION = '2026-12-13-clean-editor-v22';
   // How long the SANVIC splash holds before the app (and the first-visit
   // questions) appear. Shared by the app scripts and entry-flow.js so the two
   // timers cannot drift apart. Raise it to hold the first page longer.

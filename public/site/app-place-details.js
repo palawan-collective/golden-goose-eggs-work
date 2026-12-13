@@ -23,6 +23,9 @@ const CONTACT_KINDS = [
 ];
 const LINK_KINDS = [
   ["website", "Website"],
+  ["menu", "Menu"],
+  ["order", "Order online"],
+  ["reserve", "Book a table"],
   ["facebook", "Facebook"],
   ["instagram", "Instagram"],
   ["tiktok", "TikTok"],
@@ -43,6 +46,199 @@ const AMENITY_GROUP_ORDER = [
   "Policies",
   "Access",
 ];
+
+// ── The card contract ───────────────────────────────────────────────────────
+// One shared order for the admin form, the public card and anything that fills
+// a listing later. The admin writes it in this order; the card renders it in
+// this order. A block switched off keeps its data and disappears from the card.
+const CARD_BLOCKS = [
+  ["gallery", "Photo gallery", "The swipe strip, counter and thumbnails."],
+  ["facts", "Quick facts row", "Hours, check-in and out, languages. Never a price."],
+  ["actions", "Action buttons", "Call, Directions, Share, Save."],
+  ["about", "About", "The description."],
+  ["rooms", "Rooms", "Room types and what each one has."],
+  ["facilities", "Facilities", "The icon chips."],
+  ["know", "Good to know", "Payment, languages, house rules."],
+  ["where", "Where it is", "Address, landmark, how to arrive."],
+  ["book", "Where to book", "The channel links."],
+];
+
+// ── One card, tuned per category ────────────────────────────────────────────
+// Every listing gets the same blocks in the same order; the category only
+// decides which of them exist and what they are headed. A guesthouse has room
+// types and check-in times, a beach has neither, and a restaurant's links are
+// a menu rather than a booking channel. The editor and the public card both
+// read this table, so a label can never say one thing in one place and another
+// on the card. Unknown categories fall back to the plain version.
+const CATEGORY_CARDS = {
+  stays: {
+    stay: true,
+    open: "Check-in and check-out",
+    book: "Where to book",
+    has: "What it has",
+    factsNote: "Hours, check-in and out, languages. Never a price.",
+    bookNote: "Booking.com, Agoda, Airbnb, the property's own page.",
+  },
+  food: {
+    open: "When it's open",
+    book: "Menu and booking",
+    has: "What it has",
+    factsNote: "Opening hours, best time to eat, languages.",
+    bookNote: "Menu, Facebook page, a table booking link.",
+  },
+  nightlife: {
+    open: "When it's open",
+    book: "Menu and booking",
+    has: "What it has",
+    factsNote: "Opening hours, best night to go, languages.",
+    bookNote: "Facebook page, table booking, an event link.",
+  },
+  beaches: {
+    open: "When to go",
+    book: "Tours and guides",
+    has: "What's here",
+    factsNote: "Entrance fee, best time, how to reach it.",
+    bookNote: "Boatmen, guides and operators who go here.",
+  },
+  islands: {
+    open: "When to go",
+    book: "Tours and guides",
+    has: "What's here",
+    factsNote: "Boat time, best season, what it costs.",
+    bookNote: "Boatmen, guides and operators who go here.",
+  },
+  nature: {
+    open: "When to go",
+    book: "Tours and guides",
+    has: "What's here",
+    factsNote: "Best time, entrance fee, how to reach it.",
+    bookNote: "Guides and operators who go here.",
+  },
+  waterfalls: {
+    open: "When to go",
+    book: "Tours and guides",
+    has: "What's here",
+    factsNote: "Best time, entrance fee, how to reach it.",
+    bookNote: "Guides and operators who go here.",
+  },
+  adventure: {
+    open: "When to go",
+    book: "Tours and guides",
+    has: "What's here",
+    factsNote: "Best season, difficulty, what it costs.",
+    bookNote: "Operators, guides, rental shops.",
+  },
+  sport: {
+    open: "When it's open",
+    book: "Book or enquire",
+    has: "What it has",
+    factsNote: "Hours, best time, what it costs.",
+    bookNote: "Venue page, coach or club contact.",
+  },
+  services: {
+    open: "When it's open",
+    book: "Find them online",
+    has: "What it offers",
+    factsNote: "Opening hours, what they handle.",
+    bookNote: "Website, Facebook page, a booking form.",
+  },
+  stops: {
+    open: "When it's open",
+    book: "Find them online",
+    has: "What it offers",
+    factsNote: "Opening hours, what they sell.",
+    bookNote: "Website, Facebook page, delivery link.",
+  },
+};
+
+function cardPlanFor(category) {
+  const key = String(category || "").trim();
+  const c =
+    CATEGORY_CARDS[key] || {
+      open: "When it's open",
+      book: "Find them online",
+      has: "What it has",
+      factsNote: "Hours, what it costs, languages.",
+      bookNote: "Website, Facebook page, a booking link.",
+    };
+  return {
+    cat: key,
+    isStay: !!c.stay,
+    open: c.open,
+    book: c.book,
+    has: c.has,
+    factsNote: c.factsNote,
+    bookNote: c.bookNote,
+  };
+}
+
+// The switches in Card layout, in the order the editor shows its sections.
+function cardBlocksFor(category) {
+  const plan = cardPlanFor(category);
+  return CARD_BLOCKS.filter((b) => b[0] !== "rooms" || plan.isStay).map((b) => {
+    const key = b[0];
+    const label =
+      key === "book"
+        ? plan.book
+        : key === "facilities"
+          ? plan.has
+          : b[1];
+    const note =
+      key === "facts" ? plan.factsNote : key === "book" ? plan.bookNote : b[2];
+    return [key, label, note];
+  });
+}
+
+function adminCategoryNow() {
+  // While a new place's form is being built, the DOM still holds the previous
+  // place's form, so the category select is stale. The studio seeds the real
+  // category (and the form key it belongs to) before asking for this HTML;
+  // prefer that whenever the select in the page is not the current form's.
+  const seed = window.__adminSeed || {};
+  const el = document.getElementById("adfCat");
+  if (el) {
+    const form = el.closest ? el.closest(".admin-dest-editor") : null;
+    const stale =
+      form &&
+      form.dataset.editorKey &&
+      seed.formKey &&
+      form.dataset.editorKey !== seed.formKey;
+    if (!stale) return el.value || "";
+    if (seed.cat) return seed.cat;
+  }
+  return seed.cat || "";
+}
+
+// The price is a decision, not a field: the same night costs different amounts
+// on Booking.com, Agoda, Airbnb and at the front desk.
+const PRICE_MODES = [
+  ["hidden", "Don't show a number", "No price anywhere on the card. The channel links carry it instead."],
+  ["from", "From price", "\u201cFrom \u20b1850 a night\u201d \u2014 the lowest rate you would actually accept."],
+  ["range", "Range", "\u201c\u20b1850 \u2013 \u20b12,200 a night\u201d \u2014 cheapest room to best room."],
+  ["fixed", "One fixed rate", "Only when there really is a single price for everyone."],
+];
+
+const COOLING_OPTIONS = [
+  ["", "\u2014"],
+  ["aircon", "Air-con"],
+  ["fan", "Fan"],
+  ["both", "Air-con + fan"],
+  ["none", "Neither"],
+];
+const BATH_OPTIONS = [
+  ["", "\u2014"],
+  ["private", "Private bath"],
+  ["shared", "Shared bath"],
+  ["none", "No bath"],
+];
+
+let __adminRooms = [];
+let __adminBlocks = {}; // block key -> true when switched OFF
+let __adminPriceMode = "hidden"; // hidden | from | range | fixed
+let __adminCardReady = false; // the two new columns + place_rooms exist
+let __adminProbeDone = false;
+let __adminBlockOpen = {}; // survives a re-render of the extras box
+let __adminExtrasCache = {}; // typed values survive too
 
 async function loadAmenityVocab() {
   if (AMENITY_VOCAB.length) return AMENITY_VOCAB;
@@ -67,13 +263,21 @@ async function adminFetchPlaceExtras(id) {
   __adminLinks = [];
   __adminAmenities = new Set();
   __adminPayments = new Set();
-  if (id === "new" || id == null) return;
+  __adminRooms = [];
+  __adminBlocks = {};
+  __adminPriceMode = "hidden";
+  __adminExtrasCache = {};
+  __adminSkipCapture = 1;
+  if (id === "new" || id == null) {
+    await adminProbeCardSchema();
+    return;
+  }
+  await adminProbeCardSchema();
+  const cols = __adminCardReady
+    ? "id,place_details(*),place_contacts(*),place_links(*),place_amenities(*),place_rooms(*)"
+    : "id,place_details(*),place_contacts(*),place_links(*),place_amenities(*)";
   try {
-    const { data, error } = await sb
-      .from("destinations")
-      .select("id,place_details(*),place_contacts(*),place_links(*),place_amenities(*)")
-      .eq("id", id)
-      .maybeSingle();
+    const { data, error } = await sb.from("destinations").select(cols).eq("id", id).maybeSingle();
     if (error) throw error;
     if (!data) return;
     __adminDetails =
@@ -88,9 +292,39 @@ async function adminFetchPlaceExtras(id) {
     );
     __adminAmenities = new Set((data.place_amenities || []).map((r) => r.amenity_key));
     __adminPayments = new Set((__adminDetails && __adminDetails.payment_methods) || []);
+    __adminRooms = (data.place_rooms || [])
+      .slice()
+      .sort((a, b) => (a.sort_order || 0) - (b.sort_order || 0));
+    const det = __adminDetails || {};
+    __adminBlocks = {};
+    (det.card_blocks || []).forEach((k) => {
+      __adminBlocks[k] = true;
+    });
+    __adminPriceMode = det.price_mode || "hidden";
   } catch (err) {
     console.warn("[SANVIC] Place details failed to load:", err);
   }
+}
+
+// Two questions, asked once: does place_details carry the card columns, and
+// does place_rooms exist? Until the migration is applied both answers are no,
+// the editor keeps working, and the blocks that need them say so plainly
+// instead of failing silently on save.
+async function adminProbeCardSchema() {
+  if (__adminProbeDone) return __adminCardReady;
+  __adminProbeDone = true;
+  try {
+    const { error } = await sb.from("place_details").select("price_mode,card_blocks").limit(1);
+    if (error) {
+      __adminCardReady = false;
+      return false;
+    }
+    const { error: roomsErr } = await sb.from("place_rooms").select("id").limit(1);
+    __adminCardReady = !roomsErr;
+  } catch (e) {
+    __adminCardReady = false;
+  }
+  return __adminCardReady;
 }
 
 function adminPlaceField(id, label, value, placeholder, hint) {
@@ -158,13 +392,14 @@ function adminRemoveLink(i) {
 
 function adminAmenitiesHtml() {
   if (!AMENITY_VOCAB.length) {
-    return `<div class="admin-field"><label>What it has</label><div class="admin-hint">Loading the amenity list…</div></div>`;
+    return `<div class="admin-field"><div class="admin-hint">Loading the amenity list…</div></div>`;
   }
   const groups = AMENITY_GROUP_ORDER.filter((g) => AMENITY_VOCAB.some((a) => a.grp === g));
   const others = AMENITY_VOCAB.filter((a) => AMENITY_GROUP_ORDER.indexOf(a.grp) < 0)
     .map((a) => a.grp)
     .filter((v, i, arr) => v && arr.indexOf(v) === i);
-  return `<div class="admin-field"><label>What it has</label>
+  return `<div class="admin-field">
+    <div class="admin-hint" style="margin:0 0 10px">Tick what the place actually has.</div>
     ${groups
       .concat(others)
       .map(
@@ -185,7 +420,6 @@ function adminAmenitiesHtml() {
       </div>`,
       )
       .join("")}
-    <div class="admin-hint">Tick what the place actually has. These become filterable later, so keep them honest.</div>
   </div>`;
 }
 function adminToggleAmenity(key, on) {
@@ -193,83 +427,429 @@ function adminToggleAmenity(key, on) {
   else __adminAmenities.delete(key);
 }
 
-function adminPlaceExtrasHtml() {
+// Block 2, the half that lives in place_details rather than destinations.
+function adminPlaceWhereFieldsHtml() {
   const d = __adminDetails || {};
   return `
-    <div class="admin-group-title">Where it is and how to reach it</div>
     ${adminPlaceField("adpAddress", "Street address or landmark", d.address, "Sitio Marikit, Barangay Poblacion")}
-    ${adminPlaceField("adpPlus", "Plus code (optional)", d.plus_code, "7Q34+XX San Vicente")}
     ${adminPlaceField("adpLandmark", "Nearest landmark", d.landmark, "Beside the church, 200 m past the port")}
     <div class="admin-field"><label>How to get there</label>
-      <textarea id="adpHowTo" rows="2" placeholder="Tricycle from Poblacion, 15 minutes, ₱150. Boat from Port Barton in high season.">${escapeHtml(d.how_to_get || "")}</textarea></div>
+      <textarea id="adpHowTo" rows="2" placeholder="Tricycle from Poblacion, 15 minutes, ₱150. Boat from Port Barton in high season.">${escapeHtml(d.how_to_get || "")}</textarea>
+      <div class="admin-hint">The route, not the address. Written the way you would tell a friend.</div></div>`;
+}
 
-    <div class="admin-group-title">Opening, prices and policy</div>
-    ${adminPlaceField("adpHours", "Opening hours", d.hours, "Daily 7am to 9pm, closed Mondays")}
-    ${adminPlaceField("adpBestTime", "Best time to go", d.best_time, "Low tide in the morning, sunset on the west side")}
-    <div class="admin-grid-3">
-      <div class="admin-field"><label>Price band</label>
-        <select id="adpPriceRange">
-          <option value=""${!d.price_range ? " selected" : ""}>—</option>
-          ${["₱", "₱₱", "₱₱₱"].map((v) => `<option value="${v}"${d.price_range === v ? " selected" : ""}>${v}</option>`).join("")}
-        </select></div>
-      <div class="admin-field"><label>From price</label><input id="adpPriceFrom" value="${d.price_from != null ? escapeHtml(String(d.price_from)) : ""}" placeholder="2500"></div>
-      <div class="admin-field"><label>Per</label>
-        <select id="adpPriceUnit">
-          ${["", "night", "person", "plate", "trip", "hour"].map((v) => `<option value="${v}"${(d.price_unit || "") === v ? " selected" : ""}>${v || "—"}</option>`).join("")}
-        </select></div>
+function adpSchemaNotice() {
+  if (__adminCardReady) return "";
+  return `<div class="admin-notice warning" style="margin-bottom:14px">
+    <strong>Rooms and the card switches are not switched on yet.</strong>
+    Every other field saves normally. To enable them, run
+    <code>supabase/migrations/20261213090000_place_rooms_and_card_layout.sql</code>
+    in the Supabase SQL editor, then reload this page.</div>`;
+}
+
+// ── Card layout: which blocks of the public card are switched on ───────────
+// What "complete" means, said honestly: the card's own blocks. The old check
+// looked at six destination columns and called an empty place complete.
+function adminCardStatus() {
+  const det = __adminDetails || {};
+  const cat = adminCategoryNow();
+  const plan = cardPlanFor(cat);
+  const seed = window.__adminSeed || {};
+  const domVal = (id) => {
+    const el = document.getElementById(id);
+    return el ? String(el.value || "") : "";
+  };
+  const photos = typeof window.__adminPhotoCount === "function" ? window.__adminPhotoCount() : 0;
+  const rows = [];
+  const add = (key, label, ok) => rows.push({ key: key, label: label, ok: !!ok });
+  add("gallery", "photos", photos > 0);
+  add(
+    "facts",
+    "quick facts",
+    __adminRooms.length || det.check_in || det.check_out || domVal("adpHours"),
+  );
+  add(
+    "actions",
+    "a phone or message contact",
+    __adminContacts.some((c) => String(c.value || "").trim()),
+  );
+  add("about", "description", domVal("adfDesc") || String(seed.desc || "").trim());
+  if (plan.isStay) add("rooms", "room types", __adminRooms.length);
+  add("facilities", "facilities", __adminAmenities.size);
+  add(
+    "know",
+    "payment or languages",
+    __adminPayments.size || (det.languages || []).length || det.policies,
+  );
+  add("where", "address or landmark", det.address || det.landmark || det.how_to_get);
+  add("book", "a booking or contact link", __adminLinks.length);
+  return {
+    rows: rows,
+    ready: rows.filter((r) => r.ok).length,
+    missing: rows.filter((r) => !r.ok).map((r) => r.label),
+  };
+}
+
+function adminMeterHtml() {
+  const st = adminCardStatus();
+  return `<div class="admin-meterhead"><b>${st.ready} of ${st.rows.length} blocks ready to show</b><span>${
+    st.missing.length
+      ? "Missing: " + escapeHtml(st.missing.join(", "))
+      : "Every block the card needs has something in it."
+  }</span></div>
+  <div class="admin-meter" role="img" aria-label="${st.ready} of ${st.rows.length} card blocks ready">${st.rows
+    .map((r) => `<i class="${r.ok ? "on" : ""}" data-block="${escapeHtml(r.label)}"></i>`)
+    .join("")}</div>`;
+}
+
+function renderAdminMeter() {
+  const box = document.getElementById("adpMeter");
+  if (box) box.innerHTML = adminMeterHtml();
+}
+
+document.addEventListener(
+  "input",
+  function (event) {
+    const t = event.target;
+    if (t && t.closest && t.closest("#adminBody .admin-dest-editor")) renderAdminMeter();
+  },
+  true,
+);
+
+function adminCardLayoutHtml() {
+  const blocks = cardBlocksFor(adminCategoryNow());
+  return `<div id="adpMeter" class="admin-meterwrap">${adminMeterHtml()}</div>
+  <details class="admin-form-section-card" data-blk="layout"${__adminBlockOpen["layout"] ? " open" : ""}>
+    <summary>Card layout <span class="admin-cardcount">${blocks.filter((b) => !__adminBlocks[b[0]]).length} of ${blocks.length} shown</span></summary>
+    <div class="admin-section-body">
+      <p class="admin-hint" style="margin-top:0">Nothing here deletes anything. Switch a block off and the data stays saved — it just stops appearing on the card. Switch it back on and it returns. You can change this any day.</p>
+      ${blocks
+        .map(
+          ([key, label, note]) => `
+        <div class="admin-switchrow">
+          <span class="admin-switchrow-text"><b>${escapeHtml(label)}</b><span>${escapeHtml(note)}</span></span>
+          <button type="button" class="admin-switch" role="switch" aria-checked="${__adminBlocks[key] ? "false" : "true"}"
+            aria-label="${escapeHtml(label)} on the card" onclick="adminToggleCardBlock('${key}')"></button>
+        </div>`,
+        )
+        .join("")}
+      ${adpSchemaNotice()}
     </div>
-    <div class="admin-grid-2">
-      ${adminPlaceField("adpEntrance", "Entrance fee (if any)", d.entrance_fee, "₱50 per person, guides ₱500")}
-      ${adminPlaceField("adpLanguages", "Languages spoken", (d.languages || []).join(", "), "English, Filipino, Cuyonon")}
+  </details>`;
+}
+function adminToggleCardBlock(key) {
+  if (__adminBlocks[key]) delete __adminBlocks[key];
+  else __adminBlocks[key] = true;
+  renderAdminCardLayout();
+}
+
+function adminRoomsHtml(num) {
+  const plan = cardPlanFor(adminCategoryNow());
+  if (!plan.isStay) return "";
+  const total = __adminRooms.reduce((n, r) => n + (Number(r.room_count) || 0), 0);
+  return `<details class="admin-form-section-card" data-blk="rooms"${__adminBlockOpen["rooms"] ? " open" : ""}>
+    <summary>${num}. Rooms &amp; rates <span class="admin-cardcount">${__adminRooms.length} type${__adminRooms.length === 1 ? "" : "s"}${total ? " \u00b7 " + total + " rooms" : ""}</span></summary>
+    <div class="admin-section-body">
+      <p class="admin-hint" style="margin-top:0">One row per room type, not per room. A guesthouse with four fan huts and two air-con huts is two rows. Add as many as the property actually has.</p>
+      ${
+        __adminRooms.length
+          ? __adminRooms
+              .map(
+                (r, i) => `
+        <div class="admin-room">
+          <div class="admin-room-head"><span>Room type ${i + 1}</span><button type="button" class="admin-row-x" onclick="adminRemoveRoom(${i})" aria-label="Remove this room type">${lucideSvg("trash-2", 14)}</button></div>
+          <div class="admin-field"><label>Name the guest sees</label><input value="${escapeHtml(r.name || "")}" placeholder="Fan hut, twin" oninput="__adminRooms[${i}].name=this.value"></div>
+          <div class="admin-pair">
+            <div class="admin-field"><label>Sleeps</label><input type="number" min="1" step="1" value="${r.sleeps != null ? escapeHtml(String(r.sleeps)) : ""}" placeholder="2" oninput="__adminRooms[${i}].sleeps=this.value"></div>
+            <div class="admin-field"><label>How many</label><input type="number" min="0" step="1" value="${r.room_count != null ? escapeHtml(String(r.room_count)) : ""}" placeholder="8" oninput="__adminRooms[${i}].room_count=this.value"></div>
+          </div>
+          <div class="admin-pair">
+            <div class="admin-field"><label>Bathroom</label><select onchange="__adminRooms[${i}].bath=this.value">
+              ${BATH_OPTIONS.map(([v, l]) => `<option value="${v}"${(r.bath || "") === v ? " selected" : ""}>${l}</option>`).join("")}
+            </select></div>
+            <div class="admin-field"><label>Cooling</label><select onchange="__adminRooms[${i}].cooling=this.value">
+              ${COOLING_OPTIONS.map(([v, l]) => `<option value="${v}"${(r.cooling || "") === v ? " selected" : ""}>${l}</option>`).join("")}
+            </select></div>
+          </div>
+          <div class="admin-field${__adminPriceMode === "hidden" ? " admin-field-muted" : ""}"><label>Rate ₱ / night</label>
+            <input type="number" min="0" step="50" inputmode="numeric" value="${r.rate != null ? escapeHtml(String(r.rate)) : ""}" placeholder="850" oninput="__adminRooms[${i}].rate=this.value">
+            <div class="admin-hint">${__adminPriceMode === "hidden" ? "Saved, but hidden while the card is set not to show a price." : "This is what the card quotes for this room type."}</div></div>
+          <div class="admin-field"><label>Anything else <span class="admin-opt">optional</span></label><input value="${escapeHtml(r.note || "")}" placeholder="Shared veranda, no hot water" oninput="__adminRooms[${i}].note=this.value"></div>
+        </div>`,
+              )
+              .join("")
+          : '<p class="admin-hint">No room types yet. If you would rather not break it down, leave this empty — the card simply leaves the Rooms block out.</p>'
+      }
+      <button type="button" class="admin-add-btn" onclick="adminAddRoom()">+ Add room type</button>
+      ${adpSchemaNotice()}
     </div>
-    <div class="admin-grid-2">
-      ${adminPlaceField("adpCheckIn", "Check-in", d.check_in, "2pm")}
-      ${adminPlaceField("adpCheckOut", "Check-out", d.check_out, "11am")}
-    </div>
-    <div class="admin-field"><label>Payment methods</label>
-      <div class="admin-amenity-list">
-        ${PAYMENT_OPTIONS.map(
-          (p) => `
-          <label class="admin-amenity">
-            <input type="checkbox" ${__adminPayments.has(p) ? "checked" : ""} onchange="adminTogglePayment('${p}',this.checked)">
-            <span>${escapeHtml(p)}</span>
-          </label>`,
-        ).join("")}
+  </details>`;
+}
+function adminAddRoom() {
+  __adminRooms.push({
+    name: "",
+    sleeps: "",
+    bath: "",
+    cooling: "",
+    room_count: "",
+    rate: "",
+    note: "",
+  });
+  renderAdminRooms();
+}
+function adminRemoveRoom(i) {
+  __adminRooms.splice(i, 1);
+  renderAdminRooms();
+}
+function adminSetPriceMode(mode) {
+  __adminPriceMode = mode;
+  renderAdminPlaceExtras();
+}
+
+// Blocks 2 to 8, in the order an admin thinks about a place: what it is,
+// when it is open, what it costs, what it has, how to reach it, where it
+// lives online. Block 1 (Identity and photos) and the last block (Where it
+// is) live in admin-studio.js. The numbering is counted, not typed: a beach
+// has no rooms section, so it must not have a gap.
+function adminPlaceExtrasHtml() {
+  const d = __adminDetails || {};
+  const plan = cardPlanFor(adminCategoryNow());
+  const hidePrice = __adminPriceMode === "hidden";
+  let n = 2;
+  const nAbout = n++;
+  const nOpen = n++;
+  const nRooms = plan.isStay ? n++ : 0;
+  const nPrice = n++;
+  const nHas = n++;
+  const nContact = n++;
+  const nLinks = n++;
+  return `
+    <details class="admin-form-section-card" data-blk="about"${__adminBlockOpen["about"] !== false ? " open" : ""}>
+      <summary>${nAbout}. About</summary>
+      <div class="admin-section-body">
+        <div class="admin-field"><label for="adfDesc">Description <span class="admin-required">*</span></label>
+          <textarea id="adfDesc" rows="4" placeholder="What is this place, and why should someone stay, eat or visit here?">${adpSeed("desc")}</textarea>
+          <p class="admin-field-error" id="adfDescError"></p>
+          <div class="admin-hint">Shown on the card under About.</div></div>
+        <div class="admin-field"><label for="adfTip">Visitor tip</label>
+          <textarea id="adfTip" rows="3" placeholder="Access, hours, fees, cash, road or weather advice">${adpSeed("tip")}</textarea>
+          <div class="admin-hint">The one thing you would tell a friend before they go.</div></div>
       </div>
-    </div>
-    <div class="admin-field"><label>House rules, deposit or cancellation policy</label>
-      <textarea id="adpPolicies" rows="2" placeholder="50% deposit to hold a room. Free cancellation 7 days before. No loud music after 10pm.">${escapeHtml(d.policies || "")}</textarea></div>
-    ${adminPlaceField("adpAccess", "Accessibility", d.accessibility, "Two ground floor rooms, step-free path to the restaurant")}
+    </details>
 
-    <div class="admin-group-title">Contacts</div>
-    ${adminContactsHtml()}
+    <details class="admin-form-section-card" data-blk="open"${__adminBlockOpen["open"] ? " open" : ""}>
+      <summary>${nOpen}. ${escapeHtml(plan.open)}</summary>
+      <div class="admin-section-body">
+        <p class="admin-hint" style="margin-top:0">${
+          plan.isStay
+            ? "The hours someone can turn up, and the times a guest can check in and out."
+            : "When it is open, and the best time of day or year to turn up."
+        }</p>
+        ${adminPlaceField(
+          "adpHours",
+          plan.isStay ? "Front desk or gate hours" : "Opening hours",
+          d.hours,
+          plan.isStay ? "Front desk 7am to 9pm" : "Daily 7am to 9pm, closed Mondays",
+        )}
+        ${
+          plan.isStay
+            ? `<div class="admin-pair">
+          <div class="admin-field"><label>Check-in</label><input id="adpCheckIn" value="${escapeHtml(d.check_in || "")}" placeholder="2:00 pm"></div>
+          <div class="admin-field"><label>Check-out</label><input id="adpCheckOut" value="${escapeHtml(d.check_out || "")}" placeholder="12 noon"></div>
+        </div>`
+            : ""
+        }
+        ${adminPlaceField("adpBestTime", "Best time to go", d.best_time, "Low tide in the morning, sunset on the west side")}
+        <div class="admin-pair">
+          <div class="admin-field"><label>Best season <span class="admin-opt">optional</span></label><input id="adfSeason" value="${adpSeed("season")}" placeholder="November to May"></div>
+          <div class="admin-field"><label>Typical temperature <span class="admin-opt">optional</span></label><input id="adfTemp" value="${adpSeed("temp")}" placeholder="29°C"></div>
+        </div>
+      </div>
+    </details>
 
-    <div class="admin-group-title">Links</div>
-    ${adminLinksHtml()}
+    ${plan.isStay ? adminRoomsHtml(nRooms) : ""}
 
-    <div class="admin-group-title">Facilities</div>
-    ${adminAmenitiesHtml()}
+    <details class="admin-form-section-card" data-blk="price"${__adminBlockOpen["price"] ? " open" : ""}>
+      <summary>${nPrice}. Price &amp; payment <span class="admin-cardcount">${hidePrice ? "price hidden" : "price shown"}</span></summary>
+      <div class="admin-section-body">
+        <p class="admin-hint" style="margin-top:0">${
+          plan.isStay
+            ? "Booking.com, Agoda, Airbnb and the front desk all charge different amounts for the same night. So the card need not quote one. Pick what it should say \u2014 you can change it any time."
+            : "A price here is only a starting point \u2014 it changes with the season, the operator and the package. Pick what the card should say, or hide it and let the links carry it."
+        }</p>
+        <div class="admin-pricemodes">
+          ${PRICE_MODES.map(
+            ([mode, title, note]) => `
+            <button type="button" class="admin-pricemode${__adminPriceMode === mode ? " on" : ""}" role="radio" aria-checked="${__adminPriceMode === mode}" onclick="adminSetPriceMode('${mode}')">
+              <span class="admin-pricemode-dot"></span>
+              <span class="admin-pricemode-text"><b>${escapeHtml(title)}${mode === "hidden" ? ' <span class="admin-rec">recommended</span>' : ""}</b><span>${escapeHtml(note)}</span></span>
+            </button>`,
+          ).join("")}
+        </div>
+        <div class="admin-field"><label>Note under the price <span class="admin-opt">optional</span></label>
+          <input id="adpPriceNote" value="${escapeHtml(d.price_note || "")}" placeholder="Rates differ by channel and season.">
+          <div class="admin-hint">Shown under the details when a price is on, and instead of a price when it is off.</div></div>
+        <div class="admin-pair">
+          <div class="admin-field"><label>From price</label><input id="adpPriceFrom" inputmode="decimal" value="${d.price_from != null ? escapeHtml(String(d.price_from)) : ""}" placeholder="850"${hidePrice ? " disabled" : ""}></div>
+          <div class="admin-field"><label>Per</label>
+            <select id="adpPriceUnit"${hidePrice ? " disabled" : ""}>
+              ${["", "night", "person", "plate", "trip", "hour"].map((v) => `<option value="${v}"${(d.price_unit || "") === v ? " selected" : ""}>${v || "—"}</option>`).join("")}
+            </select></div>
+        </div>
+        ${hidePrice ? '<div class="admin-hint">Price is hidden right now \u2014 the links carry the live price. Choose an option above to show a number.</div>' : ""}
+        ${adminPlaceField("adpEntrance", "Entrance or day fee", d.entrance_fee, "₱50 per person, guides ₱500")}
+        <div class="admin-field"><label>Payment accepted</label>
+          <div class="admin-amenity-list">
+            ${PAYMENT_OPTIONS.map(
+              (p) => `
+              <label class="admin-amenity">
+                <input type="checkbox" ${__adminPayments.has(p) ? "checked" : ""} onchange="adminTogglePayment('${p}',this.checked)">
+                <span>${escapeHtml(p)}</span>
+              </label>`,
+            ).join("")}
+          </div>
+        </div>
+        <div class="admin-field"><label>${plan.isStay ? "House rules, deposit or cancellation policy" : "Anything visitors should know first"}</label>
+          <textarea id="adpPolicies" rows="2" placeholder="${plan.isStay ? "50% deposit to hold a room. Free cancellation 7 days before. No loud music after 10pm." : "Cash only. Bring your own towel. No shade past the tree line."}">${escapeHtml(d.policies || "")}</textarea></div>
+        ${adpSchemaNotice()}
+      </div>
+    </details>
 
-    <div class="admin-group-title">Where this information came from</div>
-    <div class="admin-grid-2">
-      ${adminPlaceField("adpSource", "Source", d.source, "Owner, Google profile, OSM, local office")}
-      ${adminPlaceField("adpVerifiedBy", "Checked by", d.verified_by, "Your name")}
-    </div>
-    <div class="admin-field">
-      <label class="admin-amenity" style="width:auto;display:inline-flex">
-        <input type="checkbox" id="adpVerified" ${d.verified_at ? "checked" : ""}>
-        <span>Details confirmed with the property</span>
-      </label>
-      <div class="admin-hint">${d.verified_at ? "Last confirmed " + escapeHtml(String(d.verified_at).slice(0, 10)) + ". Unticking clears the date." : "Tourist information goes stale. Tick this when someone actually checked it."}</div>
-    </div>`;
+    <details class="admin-form-section-card" data-blk="has"${__adminBlockOpen["has"] ? " open" : ""}>
+      <summary>${nHas}. ${escapeHtml(plan.has)}</summary>
+      <div class="admin-section-body">
+        ${adminAmenitiesHtml()}
+        ${adminPlaceField("adpAccess", "Accessibility", d.accessibility, "Two ground floor rooms, step-free path to the restaurant")}
+      </div>
+    </details>
+
+    <details class="admin-form-section-card" data-blk="contact"${__adminBlockOpen["contact"] ? " open" : ""}>
+      <summary>${nContact}. Contact</summary>
+      <div class="admin-section-body">
+        ${adminContactsHtml()}
+        ${adminPlaceField("adpLanguages", "Languages spoken", (d.languages || []).join(", "), "English, Filipino, Cuyonon")}
+        <div class="admin-hint">Separate them with commas. Shown as a list on the card.</div>
+      </div>
+    </details>
+
+    <details class="admin-form-section-card" data-blk="links"${__adminBlockOpen["links"] ? " open" : ""}>
+      <summary>${nLinks}. Links <span class="admin-cardcount">${__adminLinks.length} added</span></summary>
+      <div class="admin-section-body">
+        <p class="admin-hint" style="margin-top:0">${
+          plan.isStay
+            ? "Pick what the link is for, then paste it. The card draws the right icon from the type \u2014 you never choose an icon. Leave the sub-line blank and the card says \u201cCheck live price\u201d instead of quoting one."
+            : `These become the card\u2019s \u201c${escapeHtml(plan.book)}\u201d block. The card draws the right icon from the type \u2014 you never choose an icon.`
+        }</p>
+        <div class="admin-field"><label>Google Business Profile URL <span class="admin-opt">optional</span></label>
+          <input id="adfGbp" placeholder="https://www.google.com/maps/place/..." oninput="adminParseGbpLink()">
+          <div id="adfGbpStatus" class="admin-hint">The public “See on Google” button uses this. Ordinary links go in the list below.</div></div>
+        ${adminLinksHtml()}
+      </div>
+    </details>`;
+}
+
+// Values that belong to destinations and are owned by the studio form. The
+// studio seeds them before it asks for this HTML, because at string-build time
+// the inputs it already rendered are not in the DOM yet.
+function adpSeed(key) {
+  const seed = window.__adminSeed || {};
+  return escapeHtml(seed[key] == null ? "" : String(seed[key]));
 }
 function adminTogglePayment(p, on) {
   if (on) __adminPayments.add(p);
   else __adminPayments.delete(p);
 }
+let __adminSkipCapture = 0;
+
+function adpCaptureValues() {
+  if (__adminSkipCapture > 0) return;
+  ["adpWhere", "adpExtras", "adpInternal"].forEach(function (cid) {
+    const box = document.getElementById(cid);
+    if (!box) return;
+    box.querySelectorAll("input[id], textarea[id], select[id]").forEach(function (el) {
+      if (el.type === "checkbox" || el.type === "radio" || el.type === "file") return;
+      __adminExtrasCache[el.id] = el.value;
+    });
+  });
+}
+function adpRestoreValues() {
+  Object.keys(__adminExtrasCache).forEach(function (id) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.value = __adminExtrasCache[id];
+  });
+}
+
+// One capture, one render, one restore — the containers below share the state
+// that the repeaters edit, so re-rendering them separately loses typing.
 function renderAdminPlaceExtras() {
+  adpCaptureValues();
   const box = document.getElementById("adpExtras");
   if (box) box.innerHTML = adminPlaceExtrasHtml();
+  renderAdminCardLayout();
+  const where = document.getElementById("adpWhere");
+  if (where) where.innerHTML = adminPlaceWhereFieldsHtml();
+  const internal = document.getElementById("adpInternal");
+  if (internal) internal.innerHTML = adminPlaceInternalHtml();
+  adpRestoreValues();
+  if (__adminSkipCapture > 0) __adminSkipCapture = 0;
+  renderAdminMeter();
+}
+
+function renderAdminRooms() {
+  const box = document.getElementById("adpExtras");
+  if (!box) return;
+  adpCaptureValues();
+  box.innerHTML = adminPlaceExtrasHtml();
+  adpRestoreValues();
+  // The Where block lives in admin-studio.js; its number depends on whether
+  // this category has a rooms block, so renumber it on a category change.
+  const whereTitle = document.getElementById("adpWhereTitle");
+  if (whereTitle)
+    whereTitle.textContent =
+      (cardPlanFor(adminCategoryNow()).isStay ? 9 : 8) + ". Where it is";
+  renderAdminMeter();
+}
+
+function renderAdminCardLayout() {
+  const box = document.getElementById("adpLayout");
+  if (box) box.innerHTML = adminCardLayoutHtml();
+}
+
+// A <details> keeps its own open/closed state; a re-render would throw it away,
+// so it is remembered here and written back into the markup.
+document.addEventListener(
+  "toggle",
+  function (event) {
+    const el = event.target;
+    if (el && el.tagName === "DETAILS" && el.dataset && el.dataset.blk) {
+      __adminBlockOpen[el.dataset.blk] = !!el.open;
+    }
+  },
+  true,
+);
+
+// The rooms block only exists for Accommodation, so a category change has to
+// re-render it rather than leave a stale "accommodation only" note behind.
+document.addEventListener("change", function (event) {
+  if (event.target && event.target.id === "adfCat") renderAdminRooms();
+});
+
+function adminPlaceInternalHtml() {
+  const d = __adminDetails || {};
+  return `
+      <div class="admin-grid-2">
+        ${adminPlaceField("adpSource", "Where this came from", d.source, "Owner, Google profile, OSM, local office")}
+        ${adminPlaceField("adpVerifiedBy", "Checked by", d.verified_by, "Your name")}
+      </div>
+      ${adminPlaceField("adpPlus", "Plus code (optional)", d.plus_code, "7Q34+XX San Vicente")}
+      <div class="admin-field">
+        <label class="admin-amenity" style="width:auto;display:inline-flex">
+          <input type="checkbox" id="adpVerified" ${d.verified_at ? "checked" : ""}>
+          <span>Details confirmed with the property</span>
+        </label>
+        <div class="admin-hint">${d.verified_at ? "Last confirmed " + escapeHtml(String(d.verified_at).slice(0, 10)) + ". Unticking clears the date." : "Tourist information goes stale. Tick this when someone actually checked it."}</div>
+      </div>`;
 }
 
 function adpText(id) {
@@ -294,7 +874,6 @@ async function adminSavePlaceExtras(placeId) {
     how_to_get: adpText("adpHowTo") || null,
     hours: adpText("adpHours") || null,
     best_time: adpText("adpBestTime") || null,
-    price_range: adpText("adpPriceRange") || null,
     price_from: isNaN(priceFrom) ? null : priceFrom,
     price_unit: adpText("adpPriceUnit") || null,
     entrance_fee: adpText("adpEntrance") || null,
@@ -314,10 +893,19 @@ async function adminSavePlaceExtras(placeId) {
       : null,
     updated_at: new Date().toISOString(),
   };
+  // The card controls need the migration. Without it, everything above still
+  // saves and the editor says which file to run.
+  if (__adminCardReady) {
+    details.price_mode = __adminPriceMode || "hidden";
+    details.price_note = adpText("adpPriceNote") || null;
+    details.card_blocks = Object.keys(__adminBlocks).filter((k) => __adminBlocks[k]);
+  }
   const { error: dErr } = await sb
     .from("place_details")
     .upsert(details, { onConflict: "place_id" });
   if (dErr) throw dErr;
+
+  if (__adminCardReady) await adminSaveRooms(placeId);
 
   const contacts = __adminContacts
     .filter((c) => c.value)
@@ -353,6 +941,36 @@ async function adminSavePlaceExtras(placeId) {
   await sb.from("place_amenities").delete().eq("place_id", placeId);
   if (amen.length) {
     const { error } = await sb.from("place_amenities").insert(amen);
+    if (error) throw error;
+  }
+}
+
+// Room types are a replace, exactly like contacts and links: the set that is on
+// screen at save time is the set that ends up in the database.
+async function adminSaveRooms(placeId) {
+  const num = (v) => {
+    if (v === "" || v == null) return null;
+    const n = Number(v);
+    return Number.isFinite(n) ? n : null;
+  };
+  const rows = __adminRooms
+    .filter((r) => String(r.name || "").trim())
+    .map((r, i) => ({
+      place_id: placeId,
+      name: String(r.name).trim(),
+      sleeps: num(r.sleeps),
+      bath: r.bath || null,
+      cooling: r.cooling || null,
+      room_count: num(r.room_count),
+      rate: num(r.rate),
+      note: String(r.note || "").trim() || null,
+      sort_order: i,
+      updated_at: new Date().toISOString(),
+    }));
+  const { error: delErr } = await sb.from("place_rooms").delete().eq("place_id", placeId);
+  if (delErr) throw delErr;
+  if (rows.length) {
+    const { error } = await sb.from("place_rooms").insert(rows);
     if (error) throw error;
   }
 }
